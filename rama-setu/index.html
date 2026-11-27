@@ -1,0 +1,459 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>The Line in the Sea · Rama Setu</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+@font-face{font-family:Barlow;src:url(fonts/BarlowCondensed-Regular.ttf);font-weight:400}
+@font-face{font-family:Barlow;src:url(fonts/BarlowCondensed-Medium.ttf);font-weight:500}
+@font-face{font-family:Barlow;src:url(fonts/BarlowCondensed-SemiBold.ttf);font-weight:600}
+html,body{margin:0;background:#05080c;overflow:hidden}
+canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+</style></head>
+<body>
+<script type="module">
+// The Line in the Sea — Rama Setu / Adam's Bridge. One timeline (TREATMENT.md), 80 bpm, one bar = 3 s.
+//   S1 0–7 dawn at the tip · S2 6–15 the line ignites, 48 km · S3 15–27 flying the line (the tradition)
+//   S4 27–49.5 the sea drains to −120 m and returns · hard cut 49.5 · S5 49.5–54 channels, 1480 · S6 54–69 the tip again, 99.98 %
+// ?ss=1 renders without supersampling (quick stills). ?nosubs=1 hides the subtitle shelf.
+import * as THREE from 'three';
+import { makePost } from './post.js';
+import { clamp, lerp, seg, ss, eo, eio, track } from '/core/lib.js';
+
+const Wd = 1920, Ht = 1080, Q = new URLSearchParams(location.search);
+const FULL = 69;
+const T0 = +(Q.get('t0') || 0), T1 = Q.has('t1') ? +Q.get('t1') : FULL;
+const SS = +(Q.get('ss') || 2);
+
+// ---------- data ----------
+const J = u => fetch(u).then(r => r.json()), B = u => fetch(u).then(r => r.arrayBuffer());
+const [META, draw, wraw, CUES] = await Promise.all([J('assets/meta.json'), B('assets/detail_height.bin'), B('assets/wide_height.bin'), J('voice/cues.json')]);
+const meta = META.detail, wmeta = META.wide;
+const hbuf = new Float32Array(draw), wbuf = new Float32Array(wraw);
+const EX = 3.0, EXB = 30.0;                          // land ×3, sea floor ×30 (stated in the sources line)
+const { GW, GH, km_px, width_km: WK, height_km: HK } = meta;
+const [MX0, MY0] = meta.merc;
+const D2R = Math.PI / 180;
+function merc(lon, lat) { const n = 2 ** meta.z * 256; return [(lon + 180) / 360 * n, (1 - Math.asinh(Math.tan(lat * D2R)) / Math.PI) / 2 * n]; }
+function xz(lon, lat) { const [mx, my] = merc(lon, lat); return [(mx - MX0) * km_px - WK / 2, (my - MY0) * km_px - HK / 2]; }
+const [WX0, WZ0] = xz(wmeta.bbox[0], wmeta.bbox[3]), [WX1, WZ1] = xz(wmeta.bbox[2], wmeta.bbox[1]);
+function bil(buf, w, h, gx, gz) {
+  const x0 = Math.max(0, Math.min(w - 2, Math.floor(gx))), z0 = Math.max(0, Math.min(h - 2, Math.floor(gz)));
+  const fx = clamp(gx - x0), fz = clamp(gz - z0);
+  const a = buf[z0 * w + x0], b = buf[z0 * w + x0 + 1], c = buf[(z0 + 1) * w + x0], d = buf[(z0 + 1) * w + x0 + 1];
+  return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
+}
+function hAt(X, Z) {
+  if (Math.abs(X) < WK / 2 && Math.abs(Z) < HK / 2) return bil(hbuf, GW, GH, (X + WK / 2) / WK * (GW - 1), (Z + HK / 2) / HK * (GH - 1));
+  return bil(wbuf, wmeta.GW, wmeta.GH, (X - WX0) / (WX1 - WX0) * (wmeta.GW - 1), (Z - WZ0) / (WZ1 - WZ0) * (wmeta.GH - 1));
+}
+const yOf = h => h > 0 ? h / 1000 * EX : h / 1000 * EXB;
+let SEA_M = 0;                                       // sea level in metres (0 today, −120 in the last ice age)
+const seaY = () => SEA_M / 1000 * EXB;
+function surf(lon, lat, lift = 0) { const [X, Z] = xz(lon, lat); return new THREE.Vector3(X, Math.max(yOf(hAt(X, Z)), seaY()) + lift, Z); }
+function flat(lon, lat, y = .03) { const [X, Z] = xz(lon, lat); return new THREE.Vector3(X, y, Z); }
+
+// ---------- renderer ----------
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(SS); renderer.setSize(Wd, Ht);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const HAZE = new THREE.Color(0x9c958c);
+// sky: a soft dawn gradient (screen space), warm at the horizon
+const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256;
+{ const s = skyC.getContext('2d'), gr = s.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2b3646'); gr.addColorStop(.5, '#5f6670'); gr.addColorStop(.78, '#a08c7a'); gr.addColorStop(.9, '#b39a82'); gr.addColorStop(1, '#b39a82'); s.fillStyle = gr; s.fillRect(0, 0, 4, 256); }
+const skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace;
+const SKY = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: true,
+  uniforms: { hz: { value: HAZE.clone().convertSRGBToLinear() }, mid: { value: new THREE.Color(0x707884).convertSRGBToLinear() }, top: { value: new THREE.Color(0x2c3849).convertSRGBToLinear() },
+    sunD: { value: new THREE.Vector3(144.9, 54.6, -38.8).normalize() }, glow: { value: new THREE.Color(0xf2c49a).convertSRGBToLinear() } },
+  vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position = p.xyww; }`,
+  fragmentShader: `varying vec3 vD; uniform vec3 hz, mid, top, sunD, glow; void main(){ vec3 d = normalize(vD); float e = max(d.y, 0.);
+    vec3 c = mix(hz, mid, smoothstep(0., .12, e)); c = mix(c, top, smoothstep(.12, .6, e));
+    c += glow * pow(max(dot(d, sunD), 0.), 8.) * .22 * (1. - smoothstep(0., .3, e)); gl_FragColor = vec4(c, 1.); }` }));
+SKY.renderOrder = -10; SKY.frustumCulled = false; scene.add(SKY);
+scene.background = HAZE.clone();
+scene.fog = new THREE.Fog(HAZE, 300, 900);
+
+const tl = new THREE.TextureLoader();
+const load = u => new Promise((r, e) => tl.load(u, r, undefined, e));
+const [albedo, waterTex, shadowTex, walbedo, wwaterTex, wshadowTex] = await Promise.all(
+  ['detail_albedo.jpg', 'detail_water.png', 'detail_shadow.png', 'wide_albedo.jpg', 'wide_water.png', 'wide_shadow.png'].map(n => load('assets/' + n)));
+for (const t of [albedo, walbedo]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; }
+for (const t of [shadowTex, wshadowTex, waterTex, wwaterTex]) t.anisotropy = 8;
+
+// ---------- terrain with a moving sea level ----------
+// Every vertex carries its true height (aH, metres). Land ×EX, sea floor ×EXB. Below the sea level the vertex sits on the flat
+// water surface; the fragment shades water by its depth at that sea level, exposed sea floor as dry sediment (schematic),
+// and today's sea (SEA_M ≈ 0) straight from the graded imagery.
+const SEA_U = { seaL: { value: 0 }, seaYv: { value: 0 } };
+const LIGHT_CHUNK = THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,', 'directLight.color *= mix( 1.0, texture2D( tShadow, vMapUv ).r, 0.85 );\n\t\tRE_Direct( directLight,');
+function terrainMat(map, water, shadow, clipRect) {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, SEA_U, { tShadow: { value: shadow }, tWater: { value: water }, clipR: { value: clipRect || new THREE.Vector4(1, 1, -1, -1) } });
+    sh.vertexShader = 'attribute float aH; uniform float seaL, seaYv; varying float vH; varying vec3 vWp;\n' + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if (aH < seaL) objectNormal = vec3(0., 1., 0.);')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vH = aH; transformed.y = max(transformed.y, seaYv);')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform sampler2D tShadow, tWater; uniform vec4 clipR; uniform float seaL; varying float vH; varying vec3 vWp; float wetK;\n' + sh.fragmentShader
+      .replace('void main() {', 'void main() {\n if (vWp.x > clipR.x && vWp.x < clipR.z && vWp.z > clipR.y && vWp.z < clipR.w) discard;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float today = texture2D(tWater, vMapUv).r;                 // today's sea mask (imagery)
+          float drop = smoothstep(0., 6., -seaL);                     // 0 = today's sea, 1 = a lowered sea
+          float d = seaL - vH;                                        // water depth at this sea level, metres
+          float wet = smoothstep(-.6, .6, d);
+          vec3 shallow = vec3(.030, .150, .170), deepc = vec3(.008, .030, .066);
+          vec3 wcol = mix(shallow, deepc, pow(clamp(d / 70., 0., 1.), .6));
+          wcol = mix(wcol, diffuseColor.rgb * vec3(.55, .95, 1.), .25 * exp(-max(d, 0.) / 6.));
+          float lum = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+          vec3 bed = mix(vec3(.21, .165, .10), vec3(.085, .078, .058), pow(clamp(-vH / 120., 0., 1.), .7)) * (.8 + 1.4 * lum);
+          vec3 lowered = mix(bed, wcol, wet);
+          diffuseColor.rgb = mix(diffuseColor.rgb, lowered, drop * step(vH, 0.));
+          wetK = mix(today, wet * step(vH, 0.), drop);
+        }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(.97, .8, wetK);')
+      .replace('#include <lights_fragment_begin>', LIGHT_CHUNK);
+  };
+  return m;
+}
+function terrainMesh(w, h, gw, gh, buf, mat) {
+  const g = new THREE.PlaneGeometry(w, h, gw - 1, gh - 1); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, aH = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) { aH[i] = buf[i]; p.setY(i, yOf(buf[i])); }
+  g.setAttribute('aH', new THREE.BufferAttribute(aH, 1));
+  g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
+}
+scene.add(terrainMesh(WK, HK, GW, GH, hbuf, terrainMat(albedo, waterTex, shadowTex)));
+{
+  const inset = 1.0, clip = new THREE.Vector4(-WK / 2 + inset, -HK / 2 + inset, WK / 2 - inset, HK / 2 - inset);
+  const wm = terrainMesh(WX1 - WX0, WZ1 - WZ0, wmeta.GW, wmeta.GH, wbuf, terrainMat(walbedo, wwaterTex, wshadowTex, clip));
+  wm.position.set((WX0 + WX1) / 2, -.03, (WZ0 + WZ1) / 2); scene.add(wm);
+}
+// dawn sun: azimuth 75° (east-north-east), 20° high
+const sun = new THREE.DirectionalLight(0xffd9ac, 3.0);
+sun.position.set(144.9, 54.6, -38.8).multiplyScalar(2); sun.target.position.set(0, 0, 0);
+scene.add(sun, sun.target, new THREE.HemisphereLight(0x9fb2c4, 0x4a3420, 0.6));
+
+// ---------- glowing ribbons ----------
+const camera = new THREE.PerspectiveCamera(28, Wd / Ht, 2, 900);
+const PIXK = 2 * Math.tan(THREE.MathUtils.degToRad(14)) / Ht;
+const RIB_V = `attribute float aSide; attribute vec3 aNorm; attribute float aAlong;
+  uniform float wW, pxW, pixK, lift; varying float vSide, vAlong;
+  void main(){ vec4 wp = modelMatrix * vec4(position, 1.); wp.y += lift; float pw = length(cameraPosition - wp.xyz) * pixK;
+    float hw = max(wW * .5, pxW * .5 * pw); wp.xyz += aNorm * aSide * hw; vSide = aSide; vAlong = aAlong;
+    gl_Position = projectionMatrix * viewMatrix * wp; }`;
+const RIB_F = `varying float vSide, vAlong; uniform vec3 col; uniform float k, inten, revA, revB, soft, head, headAmt, dash, duty,
+  flowSp, flowLen, flowAmt, flowPh, base, L, endFade;
+  void main(){
+    float d = vSide; float g = exp(-d * d * k);
+    float vis = smoothstep(revA - soft, revA, vAlong) * (1. - smoothstep(revB, revB + soft, vAlong));
+    if (vis <= 0.) discard;
+    float e = smoothstep(0., endFade, vAlong) * smoothstep(L, L - endFade, vAlong);
+    float a = base;
+    if (dash > 0.) a *= step(fract(vAlong / dash), duty);
+    if (flowAmt > 0.) { float f = fract((vAlong - flowPh) / flowSp); a += flowAmt * smoothstep(1. - flowLen / flowSp, 1., f) * smoothstep(1., .985, f); }
+    a += headAmt * exp(-pow((vAlong - head) / (1.2 * max(1., soft / 2.)), 2.));
+    gl_FragColor = vec4(col * g * a * inten * vis * e, 1.); }`;
+function ribbon(pts, o) {
+  const pos = [], side = [], nrm = [], al = [], idx = []; let L = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const t = new THREE.Vector3().subVectors(b, a); const n = new THREE.Vector3().crossVectors(t, new THREE.Vector3(0, 1, 0)).normalize();
+    if (i) L += pts[i].distanceTo(pts[i - 1]);
+    const p = pts[i];
+    for (const s of [1, -1]) { pos.push(p.x, p.y, p.z); side.push(s); nrm.push(n.x, n.y, n.z); al.push(L); }
+    if (i) { const q = 2 * i; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 1));
+  g.setAttribute('aNorm', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('aAlong', new THREE.Float32BufferAttribute(al, 1)); g.setIndex(idx);
+  const U = { col: new THREE.Color(o.col ?? 0xffa63d), k: o.k ?? 3, inten: 0, wW: o.wW ?? 0, pxW: o.pxW ?? 2, pixK: PIXK, lift: 0, revA: 0, revB: 1e9, soft: o.soft ?? 2,
+    head: -1e6, headAmt: 0, dash: o.dash ?? 0, duty: o.duty ?? .55, flowSp: o.flowSp ?? 30, flowLen: o.flowLen ?? 6, flowAmt: o.flowAmt ?? 0, flowPh: 0,
+    base: o.base ?? 1, L, endFade: o.endFade ?? .01 };
+  const uniforms = {}; for (const k in U) uniforms[k] = { value: U[k] };
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms, vertexShader: RIB_V, fragmentShader: RIB_F, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, toneMapped: false }));
+  m.renderOrder = o.order ?? 2; m.frustumCulled = false; scene.add(m);
+  m.L = L; m.u = uniforms; return m;
+}
+const smooth = (pts, n) => new THREE.CatmullRomCurve3(pts, false, 'centripetal').getSpacedPoints(n);
+function arc(pts) { const s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + pts[i].distanceTo(pts[i - 1])); return s; }
+function along(pts, S, s) {
+  s = clamp(s, 0, S[S.length - 1]); let lo = 0, hi = S.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (S[mid] <= s) lo = mid; else hi = mid; }
+  const f = (s - S[lo]) / ((S[hi] - S[lo]) || 1), p = pts[lo].clone().lerp(pts[hi], f);
+  return { p, dir: new THREE.Vector3().subVectors(pts[hi], pts[lo]).normalize() };
+}
+const rv = (r, a) => { for (const k in a) r.u[k].value = a[k]; };
+const AMB = 0xffa63d, AMB2 = 0xffc36b, ICE = 0xd9e6ee;
+
+// ---------- the line: traced on Sentinel-2 (2016) from Rameswaram Island's spit to Mannar Island ----------
+const LINE_LL = [[79.3182, 9.2749], [79.334, 9.2478], [79.357, 9.2231], [79.38, 9.2028], [79.4027, 9.1868], [79.4257, 9.1689], [79.4497, 9.1496],
+  [79.4576, 9.1451], [79.4796, 9.1384], [79.4875, 9.1302], [79.4954, 9.1224], [79.5139, 9.1133], [79.5208, 9.1058], [79.5345, 9.0997], [79.5448, 9.0953],
+  [79.5596, 9.0909], [79.5802, 9.0807], [79.5905, 9.0773], [79.61, 9.0716], [79.6248, 9.0699], [79.6464, 9.0716], [79.6571, 9.0729], [79.6729, 9.0746],
+  [79.6893, 9.0767], [79.6976, 9.0797]];
+const TIP = [79.4497, 9.1496], TALAI = [79.6571, 9.0729];
+const linePts = smooth(LINE_LL.map(([a, b]) => flat(a, b, .025)), 900), lineS = arc(linePts), LL = lineS.at(-1);
+const sAt = (lon, lat) => { const [X, Z] = xz(lon, lat); let bi = 0, bd = 1e9; linePts.forEach((p, i) => { const d = (p.x - X) ** 2 + (p.z - Z) ** 2; if (d < bd) { bd = d; bi = i; } }); return lineS[bi]; };
+const S_TIP = sAt(...TIP), S_TAL = sAt(...TALAI);
+const LINE = {
+  glow: ribbon(linePts, { pxW: 13, wW: 0, k: 3, base: .2 }),
+  core: ribbon(linePts, { pxW: 2.4, wW: .03, k: 1.3, base: 1, flowAmt: 1.6, flowSp: 9, flowLen: 2.2, col: AMB2 }),
+};
+// narrow channels between the shoals (ISRO 2024: 2–3 m deep, at regular intervals): marked at gaps seen in the imagery
+const GAPS = [[79.5069, 9.1179], [79.5271, 9.1032], [79.5495, 9.0933], [79.5703, 9.0851], [79.6001, 9.0745]];
+
+// ---------- camera: [log distance km, pitch°, yaw°, target lon, target lat] ; one hard cut at 49.5 ----------
+const CUT_T = 49.5;
+const LP = f => { const P = along(linePts, lineS, S_TIP + (S_TAL - S_TIP) * f).p; return unxz(P); };
+function unxz(p) { let lo = 79.5, la = 9.1; for (let i = 0; i < 6; i++) { const [x, z] = xz(lo, la), [x1] = xz(lo + .001, la), [, z1] = xz(lo, la + .001); lo += (p.x - x) / ((x1 - x) / .001); la += (p.z - z) / ((z1 - z) / .001); } return [lo, la]; }
+const CAM_A = track([
+  [0.0, [Math.log(8.0), 8.5, -112, ...LP(.02)]],
+  [6.2, [Math.log(8.4), 9.5, -108, ...LP(.13)]],
+  [9.0, [Math.log(46), 34, -62, ...LP(.42)]],
+  [12.0, [Math.log(98), 47, -24, 79.515, 9.135]],
+  [14.6, [Math.log(104), 49, -18, 79.515, 9.13]],
+  [16.6, [Math.log(19), 15, -138, ...LP(.30)]],
+  [26.6, [Math.log(16.5), 13, -128, ...LP(.74)]],
+  [30.0, [Math.log(300), 57, -16, 79.50, 9.42]],
+  [39.0, [Math.log(312), 58, -4, 79.50, 9.42]],
+  [CUT_T, [Math.log(292), 56, 8, 79.52, 9.40]]]);
+const CAM_B = track([
+  [CUT_T, [Math.log(12.5), 46, -22, 79.548, 9.099]],
+  [53.8, [Math.log(11.4), 44, -17, 79.554, 9.096]],
+  [57.6, [Math.log(9.2), 7.4, -106, ...LP(.06)]],
+  [FULL, [Math.log(9.8), 6.8, -103, ...LP(.10)]]]);
+const DBG = Q.get('cam') ? Q.get('cam').split(',').map(Number) : null;      // ?cam=lon,lat,dist,pitch,yaw (debug)
+function mapCam(t) {
+  const [ld, pd, yd, lo, la] = DBG ? [Math.log(DBG[2]), DBG[3], DBG[4], DBG[0], DBG[1]] : t < CUT_T ? CAM_A(clamp(t, 0, CUT_T)) : CAM_B(clamp(t, CUT_T, FULL));
+  const [X, Z] = xz(lo, la), d = Math.exp(ld), p = pd * D2R, y = yd * D2R, ty = 0;
+  return { d, cam: new THREE.Vector3(X + Math.sin(y) * Math.cos(p) * d, ty + Math.sin(p) * d, Z + Math.cos(y) * Math.cos(p) * d), tgt: new THREE.Vector3(X, ty, Z) };
+}
+function setCamera(t) {
+  const { d, cam, tgt } = mapCam(t);
+  camera.position.copy(cam);
+  camera.near = Math.max(.05, d * .02); camera.far = d * 8 + 600; camera.lookAt(tgt); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  scene.fog.near = d * (d < 30 ? 1.1 : 1.6); scene.fog.far = d < 30 ? d * 3.2 + 40 : d * 5 + 120;
+  SKY.position.copy(cam); SKY.scale.setScalar(camera.far * .9); SKY.updateMatrixWorld();
+  return d;
+}
+
+// ---------- sea level over time (schematic: −120 m in the last ice age, back to today's level) ----------
+const seaLevel = t => -120 * (eio(seg(t, 30.0, 35.5)) - eio(seg(t, 39.0, 44.5)));
+
+// ---------- post ----------
+const post = makePost(renderer, scene, camera, Wd, Ht, { ssaa: SS, ao: false });
+post.dof.maxCoc = 7; post.bloom.strength = .55; post.bloom.radius = .55; post.bloom.threshold = .95;
+const VU = post.vig.uniforms; VU.amt.value = .42; VU.warm.value = .28; VU.sat.value = .92; VU.contrast.value = .12;
+
+// ---------- overlay ----------
+const ov = document.createElement('canvas'); ov.width = Wd * 2; ov.height = Ht * 2; ov.style.width = Wd + 'px'; ov.style.height = Ht + 'px'; document.body.appendChild(ov);
+const g = ov.getContext('2d');
+await Promise.all(['400 20px Barlow', '500 20px Barlow', '600 20px Barlow'].map(f => document.fonts.load(f, 'RAMA SETU 48')));
+const scr = v => { const p = v.clone().project(camera); return [(p.x + 1) / 2 * Wd, (1 - p.y) / 2 * Ht, p.z]; };
+const C = { land: '#2b2119', sea: '#bcdbe6', light: '#f6eee0', amber: '#ffc36b', amberSoft: 'rgba(255,214,150,.92)', ice: '#d9e6ee', dim: 'rgba(240,232,216,.66)' };
+let TX = [];
+function txt(s, x, y, o) {
+  g.save(); g.font = `${o.w || 500} ${o.size}px Barlow`; g.letterSpacing = (o.sp || 0) + 'px';
+  g.textAlign = o.align || 'center'; g.textBaseline = o.base || 'middle'; g.globalAlpha = clamp(o.a ?? 1); g.fillStyle = o.col || C.light;
+  g.fillText(s, x, y); const w = g.measureText(s).width;
+  const x0 = o.align === 'left' ? x : o.align === 'right' ? x - w : x - w / 2;
+  if ((o.a ?? 1) > .5 && !o.nobox) TX.push({ id: o.id || s, text: s, x0, y0: y - o.size * .6, x1: x0 + w, y1: y + o.size * .6 });
+  g.restore(); return w;
+}
+const tw = (s, size, w = 500, sp = 0) => { g.save(); g.font = `${w} ${size}px Barlow`; g.letterSpacing = sp + 'px'; const r = g.measureText(s).width; g.restore(); return r; };
+function line(pts, col, w = 1.4, a = 1, dash = null) { g.save(); g.globalAlpha = clamp(a); g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore(); }
+function dot(x, y, r, col, a = 1) { g.save(); g.globalAlpha = clamp(a); g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); }
+function ring(x, y, r, col, a, w = 1.4) { g.save(); g.globalAlpha = clamp(a); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.restore(); }
+
+const STY = {
+  land: { size: 30, w: 600, sp: 9, col: C.land, a: .85 }, landL: { size: 30, w: 600, sp: 9, col: C.light, a: .9 },
+  sea: { size: 21, w: 500, sp: 7, col: C.sea, a: .92 }, island: { size: 15, w: 600, sp: 3, col: C.land, a: .88 },
+  islandW: { size: 15, w: 600, sp: 3, col: C.light, a: .9 } };
+// [lon, lat, text, style, from, to, minDist, maxDist]
+const LABELS = [
+  [78.95, 9.55, 'INDIA', 'land', 9.6, 15.0], [80.25, 8.82, 'SRI LANKA', 'landL', 9.8, 15.0],
+  [79.66, 9.48, 'PALK STRAIT', 'sea', 9.9, 15.0], [79.35, 8.98, 'GULF OF MANNAR', 'sea', 10.0, 15.0],
+  [79.25, 9.31, 'RAMESWARAM IS.', 'island', 10.4, 15.0], [79.86, 9.02, 'MANNAR IS.', 'island', 10.5, 15.0],
+  [78.75, 9.95, 'INDIA', 'land', 29.4, 47.0], [80.55, 8.3, 'SRI LANKA', 'landL', 29.4, 47.0],
+  [79.75, 9.95, 'PALK STRAIT', 'sea', 29.4, 30.6], [79.0, 8.5, 'GULF OF MANNAR', 'sea', 29.4, 30.6],
+  [79.75, 9.95, 'PALK STRAIT', 'sea', 44.6, 49.3], [79.0, 8.5, 'GULF OF MANNAR', 'sea', 44.6, 49.3],
+  [79.45, 9.13, 'DHANUSHKODI', 'islandW', 49.8, 54.0], [79.665, 9.062, 'TALAIMANNAR', 'island', 49.8, 53.6]];
+const BOTTOM_SAFE = 200;
+function mapLabels(t) {
+  for (const [lo, la, s, kind, a0, a1] of LABELS) {
+    let a = ss(seg(t, a0, a0 + .6)) * (1 - ss(seg(t, a1 - .5, a1))); if (a <= .01) continue;
+    const st = STY[kind], [x, y, z] = scr(surf(lo, la, .3)); if (z > 1) continue;
+    const w = tw(s, st.size, st.w, st.sp), x0 = x - w / 2, x1 = x0 + w;
+    const m = Math.min(x0 - 40, Wd - 40 - x1, y - 40, (x0 < 1100 ? Ht - BOTTOM_SAFE : Ht - 70) - y);
+    a *= ss(seg(m, 0, 50)); if (a <= .01) continue;
+    txt(s, x, y, { ...st, a: a * st.a, id: 'L' + s + a0 });
+  }
+}
+
+// subtitles: one English line, left-aligned like a map legend, amber rule, soft dark floor
+function subtitles(t) {
+  const c = CUES.find(c => t >= c.t0 - .12 && t < c.t1 + .12);
+  g.save(); const gr = g.createLinearGradient(0, Ht - 240, 0, Ht); gr.addColorStop(0, 'rgba(6,10,15,0)'); gr.addColorStop(1, 'rgba(6,10,15,.55)');
+  g.fillStyle = gr; g.fillRect(0, Ht - 240, Wd, 240); g.restore();
+  if (!c) return;
+  const a = ss(seg(t, c.t0 - .12, c.t0 + .08)) * (1 - ss(seg(t, c.t1 - .08, c.t1 + .12)));
+  const X = 96, Y = Ht - 92;
+  g.save(); g.globalAlpha = a; g.fillStyle = C.amber; g.fillRect(X - 22, Y - 24, 3, 48); g.restore();
+  txt(c.en, X, Y, { size: 36, w: 500, sp: 1.2, align: 'left', col: C.light, a, id: 'sub', nobox: true });
+}
+function credits(t) {
+  const a = ss(seg(t, .8, 1.6));
+  txt('FACTS ESA 2024 · ISRO / SCIENTIFIC REPORTS 2024 · ELEVATION AWS TERRAIN TILES · IMAGERY SENTINEL-2 CLOUDLESS 2016 BY EOX (CC BY 4.0) · LAND ×3 · SEA FLOOR ×30 · SEA LEVELS SCHEMATIC',
+    Wd - 40, Ht - 26, { size: 11.5, w: 500, sp: 1.1, align: 'right', col: 'rgba(240,232,216,.55)', base: 'alphabetic', a, id: 'credits', nobox: true });
+}
+
+// S1: the point at the tip, then the title (pin, ring pulse, leader into the sky)
+function opening(t) {
+  const a = ss(seg(t, .3, 1.0)) * (1 - ss(seg(t, 8.6, 9.4))); if (a <= 0) return;
+  const [x, y] = scr(flat(...TIP, .03));
+  dot(x, y, 4.2, C.amber, a);
+  for (const k of [0, .5]) { const q = ((t - .3) * .55 + k) % 1; ring(x, y, 5 + 30 * q, C.amber, a * (1 - q) * .75); }
+  const ta = ss(seg(t, 3.6, 4.3)) * (1 - ss(seg(t, 8.4, 9.0))); if (ta <= 0) return;
+  const lx = 1180, ly = 250, e = eo(seg(t, 3.6, 4.4));
+  line([[x + 4, y - 4], [x + 4 + (lx - 16 - x - 4) * e, y - 4 + (ly + 40 - y + 4) * e]], 'rgba(255,214,150,.85)', 1.2, ta);
+  txt('9°09′N   79°27′E   ·   DHANUSHKODI', lx, ly - 46, { size: 17, w: 500, sp: 4, align: 'left', col: C.amberSoft, a: ta, id: 'coord' });
+  txt('RAMA SETU', lx - 2, ly + 4, { size: 64, w: 600, sp: 8, align: 'left', col: C.light, a: ta * ss(seg(t, 3.8, 4.4)), id: 'title' });
+  txt("ADAM'S BRIDGE", lx, ly + 58, { size: 30, w: 500, sp: 9, align: 'left', col: 'rgba(246,238,224,.9)', a: ta * ss(seg(t, 4.0, 4.6)), id: 'title2' });
+}
+
+// S2: the measured line, island to island (ESA: 48 km)
+function ruler(t) {
+  const mk = seg(t, 12.0, 12.8), out = 1 - ss(seg(t, 14.6, 15.2)); if (mk <= 0 || out <= 0) return;
+  const A = scr(flat(...LINE_LL[0], .1)), Bp = scr(flat(...LINE_LL.at(-1), .1));
+  // offset the ruler to the north side of the line, so it never sits on the glow
+  const ux = Bp[0] - A[0], uy = Bp[1] - A[1], ul = Math.hypot(ux, uy) || 1, nx = uy / ul * -46, ny = -ux / ul * -46;
+  const ax = A[0] + nx, ay = A[1] + ny, bx = Bp[0] + nx, by = Bp[1] + ny, e = eio(mk);
+  const mx = (ax + bx) / 2, my = (ay + by) / 2;
+  line([[mx + (ax - mx) * e, my + (ay - my) * e], [mx + (bx - mx) * e, my + (by - my) * e]], 'rgba(246,238,224,.95)', 1.5, out);
+  const tk = ss(seg(t, 12.7, 13.0)) * out, tx = -ny / 46 * 8, ty = nx / 46 * 8;
+  for (const [x, y] of [[ax, ay], [bx, by]]) line([[x - ny / 46 * 9, y + nx / 46 * 9], [x + ny / 46 * 9, y - nx / 46 * 9]], 'rgba(246,238,224,.95)', 1.5, tk);
+  line([[ax, ay], [A[0], A[1]]], 'rgba(246,238,224,.5)', 1, tk, [3, 4]); line([[bx, by], [Bp[0], Bp[1]]], 'rgba(246,238,224,.5)', 1, tk, [3, 4]);
+  const la = ss(seg(t, 12.8, 13.3)) * out, ang = Math.atan2(by - ay, bx - ax);
+  g.save(); g.translate(mx + nx * .9, my + ny * .9); g.rotate(ang);
+  txt('48 KM', 0, -14, { size: 40, w: 600, sp: 3, col: C.light, a: la, id: 'r48', nobox: true });
+  txt('RAMESWARAM ISLAND TO MANNAR ISLAND · ESA', 0, 18, { size: 15, w: 500, sp: 3, col: C.amberSoft, a: la, id: 'r48s', nobox: true });
+  g.restore();
+  if (la > .5) TX.push({ id: 'r48', text: '48 KM RAMESWARAM ISLAND TO MANNAR ISLAND · ESA', x0: mx - 180, y0: my - 40, x1: mx + 180, y1: my + 40 });
+}
+
+// S3: the tradition, attributed, over the sea beside the line
+function tradition(t) {
+  const a = ss(seg(t, 23.5, 24.1)) * (1 - ss(seg(t, 26.6, 27.2))); if (a <= 0) return;
+  const P = along(linePts, lineS, S_TIP + (S_TAL - S_TIP) * .66).p, [x, y] = scr(P.clone().setY(.04));
+  const lx = Math.min(Wd - 560, x + 40), ly = Math.max(180, y - 300);
+  line([[x, y - 6], [x + (lx - x) * eo(seg(t, 23.5, 24.0)), y - 6 + (ly + 56 - y + 6) * eo(seg(t, 23.5, 24.0))]], 'rgba(255,214,150,.7)', 1.1, a);
+  txt('RAMA SETU', lx, ly, { size: 46, w: 600, sp: 7, align: 'left', col: C.light, a, id: 'trad' });
+  txt('“RAMA’S BRIDGE” · IN HINDU TRADITION', lx + 2, ly + 40, { size: 17, w: 500, sp: 3.5, align: 'left', col: C.amberSoft, a, id: 'trad2' });
+}
+
+// S4: the sea-level gauge (schematic), right edge
+function gauge(t) {
+  const a = ss(seg(t, 29.4, 30.0)) * (1 - ss(seg(t, 46.0, 46.8))); if (a <= 0) return;
+  const X = 1700, Y0 = 250, Y1 = 690, v = SEA_M;               // 0 m at the top, −120 m at the bottom
+  const yv = lerp(Y0, Y1, -v / 120);
+  line([[X, Y0], [X, Y1]], 'rgba(246,238,224,.6)', 1.4, a);
+  for (const m of [0, 40, 80, 120]) { const y = lerp(Y0, Y1, m / 120); line([[X - 8, y], [X + 8, y]], 'rgba(246,238,224,.7)', 1.2, a); txt(m ? `−${m}` : '0', X - 16, y, { size: 15, w: 600, sp: 1, align: 'right', col: C.dim, a, id: 'gt' + m, nobox: true }); }
+  g.save(); g.globalAlpha = a; g.fillStyle = C.amber; g.beginPath(); g.moveTo(X + 2, yv); g.lineTo(X + 16, yv - 8); g.lineTo(X + 16, yv + 8); g.closePath(); g.fill(); g.restore();
+  line([[X - 6, yv], [X + 2, yv]], C.amber, 3, a);
+  txt('SEA LEVEL', X - 4, Y0 - 58, { size: 16, w: 600, sp: 4, align: 'center', col: C.amberSoft, a, id: 'g-t' });
+  txt('METRES · SCHEMATIC', X - 4, Y0 - 34, { size: 12, w: 500, sp: 2.5, align: 'center', col: C.dim, a, id: 'g-t2', nobox: true });
+  const val = Math.round(-SEA_M), vs = val ? `−${val} M` : '0 M';
+  const sub = t < 30.0 ? 'TODAY' : t < 39.0 ? (val >= 119 ? 'LAST ICE AGE' : '') : (val <= 1 ? 'BY ~7,000 YEARS AGO' : '');
+  txt(vs, X + 26, yv - 2, { size: 40, w: 600, sp: 2, align: 'left', col: '#ffd08a', a, id: 'g-v', nobox: val > 1 && val < 119 });
+  const sa = a * (t < 30 ? 1 : t < 39 ? ss(seg(t, 35.4, 36.0)) : ss(seg(t, 44.4, 45.0)));
+  if (sub) txt(sub, X + 28, yv + 32, { size: 15, w: 500, sp: 3, align: 'left', col: C.light, a: sa, id: 'g-s' + sub });
+  // a word on the exposed ground, while it is dry
+  const da = ss(seg(t, 35.2, 35.9)) * (1 - ss(seg(t, 39.6, 40.4)));
+  if (da > 0) { const [x, y] = scr(surf(79.55, 9.62, .2)); txt('DRY LAND', x, y, { size: 26, w: 600, sp: 9, col: C.light, a: da * .85, id: 'dry' }); }
+}
+
+// S5: the channels (ISRO 2024) and the 1480 breach (temple records)
+function channels(t) {
+  const a = ss(seg(t, 50.0, 50.6)) * (1 - ss(seg(t, 53.8, 54.4))); if (a <= 0) return;
+  GAPS.forEach(([lo, la], i) => {
+    const k = seg(t, 50.0 + i * .18, 50.5 + i * .18); if (k <= 0) return;
+    const [x, y, z] = scr(flat(lo, la, .01)); if (z > 1) return;
+    dot(x, y, 3.2, C.ice, a * k);
+    const q = ((t - 50 - i * .18) * .7) % 1; ring(x, y, 4 + 16 * q, C.ice, a * k * (1 - q) * .8, 1.2);
+    line([[x, y - 8], [x, y - 54]], 'rgba(217,230,238,.7)', 1, a * k, [3, 3]);
+  });
+  const P = flat(...GAPS[2], .01), [x, y] = scr(P);
+  const la = a * ss(seg(t, 50.8, 51.3));
+  txt('2–3 M', x, y - 92, { size: 40, w: 600, sp: 2, col: C.light, a: la, id: 'ch-v' });
+  txt('NARROW CHANNELS BETWEEN THE SHOALS · ISRO, 2024', x, y - 124, { size: 15, w: 500, sp: 3, col: C.ice, a: la, id: 'ch-s' });
+  const ya = a * ss(seg(t, 51.6, 52.2));
+  txt('1480', 140, 196, { size: 84, w: 600, sp: 2, align: 'left', col: '#ffd08a', a: ya, id: 'y1480' });
+  txt('STORMS BREAK THE LAST CROSSING · TEMPLE RECORDS', 144, 252, { size: 17, w: 500, sp: 3.5, align: 'left', col: C.light, a: ya, id: 'y1480s' });
+}
+
+// S6: the last quantity, held over the place
+function finale(t) {
+  const a = ss(seg(t, 56.25, 56.9)) * (1 - ss(seg(t, 67.4, 68.4))); if (a <= 0) return;
+  const X = 1180, Y = 150;
+  txt('99.98%', X, Y, { size: 96, w: 600, sp: 2, align: 'left', col: '#ffd08a', a, id: 'f-v' });
+  txt('OF ITS VOLUME LIES BELOW MEAN SEA LEVEL', X + 4, Y + 70, { size: 20, w: 600, sp: 3.5, align: 'left', col: C.light, a, id: 'f-a' });
+  txt('ISRO · SCIENTIFIC REPORTS, 2024', X + 4, Y + 98, { size: 15, w: 500, sp: 3, align: 'left', col: C.dim, a, id: 'f-s' });
+  const [x, y] = scr(flat(...TIP, .03));
+  dot(x, y, 4.2, C.amber, ss(seg(t, 63.0, 64.0)));
+  for (const k of [0, .5]) { const q = ((t - 63) * .55 + k) % 1; if (t > 63) ring(x, y, 5 + 30 * q, C.amber, ss(seg(t, 63.0, 64.0)) * (1 - q) * .7); }
+}
+
+// ---------- the frame at film time t ----------
+function frame(t) {
+  TX = [];
+  SEA_M = seaLevel(t); SEA_U.seaL.value = SEA_M; SEA_U.seaYv.value = seaY();
+  const dist = setCamera(t);
+  // dawn: the picture opens dark and warms up over the first shot; the ending keeps the morning light
+  renderer.toneMappingExposure = lerp(.42, 1.2, ss(seg(t, .2, 7.5)));
+  VU.warm.value = lerp(.55, .28, ss(seg(t, 0, 9)));
+  // the line: a short glow from the tip (S1), ignition W→E on the downbeat at 9.0, pulses while we fly it, a second pass at 45.0
+  const ign = eio(seg(t, 9.0, 12.0)), head = lerp(0, LL, ign);
+  const s1 = S_TIP + 2.6 * eo(seg(t, 1.2, 5.5));
+  let revA = 0, revB, headAmt = 0, hd = head;
+  if (t < 9.0) { revA = S_TIP - .2; revB = s1; hd = s1; headAmt = 1.2 * ss(seg(t, 1.2, 2)); }
+  else { revB = head; headAmt = 1.4 * (1 - ss(seg(ign, .85, 1))); }
+  const second = seg(t, 45.0, 47.5);
+  if (second > 0 && second < 1) { hd = lerp(LL, 0, eio(second)); headAmt = 1.3 * Math.sin(Math.PI * second); }
+  const far = ss(seg(dist, 120, 260));
+  const chDim = t >= CUT_T && t < 55 ? lerp(.35, 1, ss(seg(t, 53.8, 55.0))) : 1;
+  const inten = chDim * (t < 9 ? ss(seg(t, .4, 1.2)) : 1) * lerp(1, .8, far) * (t > 66.0 ? lerp(1, .0, ss(seg(t, 66.0, 68.6))) : 1);
+  const flowA = t > 15 && t < 29 ? 1 : t > 54 ? .6 : 0;
+  for (const r of [LINE.glow, LINE.core]) rv(r, { revA, revB, head: hd, headAmt: r === LINE.core ? headAmt : headAmt * .4, inten, soft: 1.2, flowPh: t * 3.2, flowAmt: r === LINE.core ? 1.6 * flowA : 0,
+    lift: Math.max(0, seaY()) });
+  LINE.glow.u.base.value = .22 + .3 * far;
+  // depth of field: focus on the subject, aperture proportional to distance; shallower in the low shots
+  post.dof.focus = dist; const low = dist < 25 ? 1 : 0;
+  post.dof.aper = dist * (t >= CUT_T && t < 54 ? 2.5 : low ? 5 : 4.5);
+  post.bloom.strength = .55;
+  VU.fade.value = ss(seg(t, 0, .6)) * (1 - ss(seg(t, FULL - .8, FULL)));
+  g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, Wd, Ht);
+  post.composer.render();
+  g.save(); g.globalAlpha = 1;
+  mapLabels(t); opening(t); ruler(t); tradition(t); gauge(t); channels(t); finale(t);
+  g.restore();
+  if (!Q.has('nosubs')) subtitles(t);
+  credits(t);
+}
+
+window.DUR = T1 - T0;
+window.render = t => frame(t + T0);
+window.TEXTS = t => { window.render(t); return TX.map(o => ({ ...o })); };
+// cue events for the mixer (TREATMENT.md, cue map)
+const EVF = [
+  { t: 0.0, type: 'air' }, { t: 0.4, type: 'point' }, { t: 3.6, type: 'pin' }, { t: 6.2, type: 'crane' }, { t: 9.0, type: 'ignite' },
+  { t: 12.0, type: 'ruler' }, { t: 12.8, type: 'tick' }, { t: 14.6, type: 'whoosh' }, { t: 15.0, type: 'low' }, { t: 23.5, type: 'harp' },
+  { t: 27.0, type: 'silence' }, { t: 30.0, type: 'drain' }, { t: 35.5, type: 'dry' }, { t: 36.0, type: 'horn' }, { t: 39.0, type: 'return' },
+  { t: 45.0, type: 'reglow' }, { t: CUT_T, type: 'hardcut' }, ...GAPS.map((_, i) => ({ t: 50.0 + i * .18, type: 'tick', i })), { t: 51.6, type: 'year' },
+  { t: 54.0, type: 'glide' }, { t: 55.5, type: 'silence2' }, { t: 56.25, type: 'final' }, { t: 63.0, type: 'point' }, { t: 66.0, type: 'last' }];
+window.EV = EVF.map(e => ({ ...e, t: e.t - T0 })).filter(e => e.t >= 0 && e.t <= T1 - T0);
+window.render(0);
+window.READY = true;
+</script>
+</body></html>

@@ -1,0 +1,75 @@
+[
+ {
+  "id": "v01",
+  "text": "At dawn, off the tip of India, a line runs out into the sea.",
+  "voice": "bm_george",
+  "speed": 0.84
+ },
+ {
+  "id": "v02",
+  "text": "Forty-eight kilometres of sand and limestone shoals, from Rameswaram Island to Mannar.",
+  "voice": "bm_george",
+  "speed": 0.84,
+  "asr": "48 km of sand and limestone shoals from Rameswaram Island to Manar."
+ },
+ {
+  "id": "v03",
+  "text": "The Ramayana tells of a bridge built here by Rama and an army of vanaras, to reach Lanka.",
+  "voice": "bm_george",
+  "speed": 0.84
+ },
+ {
+  "id": "v04",
+  "text": "Pilgrims still call it Rama Set-oo.",
+  "voice": "bm_george",
+  "speed": 0.82,
+  "asr": "Pilgrims still call it Rama Setu."
+ },
+ {
+  "id": "v05",
+  "text": "Geologists read it in the sea floor.",
+  "voice": "bm_george",
+  "speed": 0.82,
+  "asr": "Geologists read it in the seafloor."
+ },
+ {
+  "id": "v06",
+  "text": "In the last ice age, the sea stood a hundred and twenty metres lower, and the whole strait was dry land.",
+  "voice": "bm_george",
+  "speed": 0.86,
+  "asr": "In the last ice age, the sea stood 120 metres lower and the whole straight was dry land."
+ },
+ {
+  "id": "v07",
+  "text": "By seven thousand years ago, the sea had covered it.",
+  "voice": "bm_george",
+  "speed": 0.84,
+  "asr": "By 7,000 years ago, the sea had covered it."
+ },
+ {
+  "id": "v08",
+  "text": "Only the highest ground came back, as this line of shoals.",
+  "voice": "bm_george",
+  "speed": 0.84
+ },
+ {
+  "id": "v09",
+  "text": "Temple records say storms broke the last crossing in fourteen eighty.",
+  "voice": "bm_george",
+  "speed": 0.84,
+  "asr": "Temple records say storms broke the last crossing in 1480."
+ },
+ {
+  "id": "v10",
+  "text": "Today, almost all of it lies just below the waves.",
+  "voice": "bm_george",
+  "speed": 0.82
+ },
+ {
+  "id": "v11",
+  "text": "A god's bridge, or the sea's. The line is still there.",
+  "voice": "bm_george",
+  "speed": 0.8,
+  "asr": "A God's bridge or the seas, the line is still there."
+ }
+]

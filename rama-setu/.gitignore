@@ -1,0 +1,7 @@
+# regenerable: tools/fetch.py, prep.py, bake.py; tts.py; renders
+raw/*
+!raw/manifest.jsonl
+!raw/bbox.json
+assets/*
+!assets/meta.json
+out/
