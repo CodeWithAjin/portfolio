@@ -1,0 +1,432 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>GhostPairing Reel</title>
+<style>
+@font-face{font-family:Inter;src:url(fonts/Inter.ttf);font-weight:100 900}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#07090d;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0;overflow:hidden}
+.layer{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+#mbw{position:absolute;inset:0}
+.px{position:absolute;image-rendering:pixelated}
+/* phone */
+.phone{position:absolute;border-radius:64px;background:#0a0d12;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.06) inset;padding:14px;box-sizing:border-box}
+.scr{position:relative;width:100%;height:100%;border-radius:52px;overflow:hidden}
+.night .scr{background:#0c1317;color:#e8edef}
+.day .scr{background:#fff;color:#14191d}
+.sb{height:54px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 40px 6px;font-weight:600;font-size:22px;opacity:.9}
+.hdr{padding:14px 30px 18px;display:flex;align-items:center;gap:18px}
+.night .hdr{background:#1a252c}
+.day .hdr{background:#fff;border-bottom:1px solid #e9eef0}
+.ttl{font-weight:700;font-size:40px;letter-spacing:-.5px;flex:1}
+.night .ttl.app{color:#e8edef}
+.day .ttl.app{color:#1c8c56}
+.icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+.row{display:flex;align-items:center;gap:22px;padding:18px 30px;position:relative}
+.av{width:84px;height:84px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:34px;color:#fff}
+.rt{flex:1;min-width:0}
+.rn{font-weight:600;font-size:31px;display:flex;justify-content:space-between}
+.rn small{font-weight:500;font-size:21px;opacity:.55}
+.rp{font-size:25px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:6px}
+.badge{min-width:34px;height:34px;border-radius:17px;background:#2fbf71;color:#04120a;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.chatbg{position:absolute;inset:0}
+.night .chatbg{background:#0b1115}
+.bub{position:absolute;max-width:72%;padding:18px 22px;border-radius:24px;font-size:30px;line-height:1.3;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.in{left:26px;border-top-left-radius:6px}
+.night .in{background:#1f2a31}
+.out{right:26px;border-top-right-radius:6px;background:#14583c}
+.lp{margin-top:14px;border-radius:14px;overflow:hidden;background:#152027;border-left:5px solid #2fbf71}
+.lpimg{height:150px;background:linear-gradient(135deg,#2b3a44,#3e5260);display:flex;align-items:center;justify-content:center;font-size:24px;color:#9fb3bf;letter-spacing:2px}
+.lpt{padding:12px 16px;font-size:24px}
+.lpt b{display:block;font-size:26px;margin-bottom:4px}
+.tm{font-size:19px;opacity:.5;text-align:right;margin-top:6px}
+.web{position:absolute;inset:54px 0 0 0;background:#f3f5f6;color:#1d2428}
+.url{margin:16px 22px;padding:14px 22px;border-radius:30px;background:#e3e7ea;font-size:24px;color:#4a555c}
+.card{margin:60px 40px;padding:44px 40px;background:#fff;border-radius:28px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.card h2{margin:0 0 12px;font-size:42px;letter-spacing:-.5px}
+.card p{margin:0 0 30px;font-size:26px;color:#5b666d}
+.field{display:flex;gap:14px;align-items:center;border:2px solid #cfd6da;border-radius:16px;padding:20px 22px;font-size:34px;font-weight:600;letter-spacing:1px}
+.field.act{border-color:#2fbf71}
+.cc{color:#5b666d;font-weight:500;border-right:2px solid #e1e6e9;padding-right:14px}
+.btn{margin-top:28px;border-radius:40px;padding:24px;text-align:center;font-size:30px;font-weight:700;background:#2fbf71;color:#05150c}
+.caret{display:inline-block;width:3px;height:38px;background:#2fbf71;vertical-align:-6px;margin-left:2px}
+.kb{position:absolute;left:0;right:0;bottom:0;padding:16px 12px 40px;display:grid;gap:12px}
+.night .kb{background:#1b2329}
+.web .kb,.kb.lt{background:#d4d8dc}
+.k{height:86px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:500}
+.night .k{background:#3a454d;color:#eef2f4}
+.web .k,.kb.lt .k{background:#fff;color:#1d2428}
+.k.dn{filter:brightness(1.6)}
+.codebox{display:flex;gap:10px;justify-content:center;align-items:center;margin:34px 0 10px}
+.cb{width:62px;height:84px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;font-family:'Inter';border:2px solid #3a4851}
+.cb.f{border-color:#2fbf71}
+.cb.red{border-color:#f0444c;color:#ff8a8f;box-shadow:0 0 16px rgba(240,68,76,.6)}
+.dash{font-size:44px;opacity:.5}
+/* laptop */
+.lap{position:absolute}
+.lapscr{position:absolute;background:#05070a;border-radius:18px 18px 0 0;border:14px solid #1b1f25;border-bottom-width:22px;box-sizing:border-box;overflow:hidden}
+.lapbase{position:absolute;background:linear-gradient(#2a2f36,#14171b);border-radius:0 0 26px 26px}
+.wa{position:absolute;inset:0;display:flex;font-size:15px;color:#e8edef;background:#0c1317}
+.wa .side{width:38%;background:#111b21;border-right:1px solid #222d34}
+.wa .row{padding:9px 12px;gap:10px}
+.wa .av{width:38px;height:38px;font-size:16px}
+.wa .rn{font-size:15px}
+.wa .rp{font-size:12px;margin-top:2px}
+.wa .main{flex:1;position:relative;background:#0b1115}
+/* light settings */
+.lst .row{padding:22px 28px}
+.mi{padding:26px 34px;font-size:30px}
+.menu{position:absolute;right:16px;top:70px;width:66%;border-radius:18px;padding:10px 0;box-shadow:0 14px 40px rgba(0,0,0,.25);background:#fff;color:#14191d;z-index:5}
+.dev{display:flex;align-items:center;gap:20px;padding:24px 28px;border-radius:20px;margin:10px 20px;position:relative}
+.dev .ic{width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:34px;flex:none}
+.hot{background:rgba(240,68,76,.10);box-shadow:0 0 0 3px rgba(240,68,76,.9) inset}
+.tab{position:absolute;left:0;right:0;bottom:0;height:120px;display:flex;justify-content:space-around;align-items:flex-start;padding-top:18px;border-top:1px solid #e3e8ea;background:#f7f8f8;font-size:20px;color:#55636b}
+.tab div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tab i{width:40px;height:34px;border-radius:9px;background:#c9d1d5;display:block}
+.tab .on{color:#1c8c56;font-weight:700}.tab .on i{background:#1c8c56}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:30px 30px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:30px 30px 60px;z-index:6}
+.lab{position:absolute;font-weight:800;font-size:30px;letter-spacing:6px;color:#0f5f6e}
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none;z-index:10}
+#spr{z-index:5}
+.cap{position:absolute;left:505px;transform:translateX(-50%);width:max-content;max-width:880px;padding:22px 34px;border-radius:30px;font-weight:800;font-size:50px;line-height:1.12;letter-spacing:-.6px;text-align:center;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.cap.dk{background:rgba(12,16,22,.62);color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.08) inset}
+.cap.lt{background:rgba(255,255,255,.78);color:#0d1a20;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.cap em{font-style:normal;color:#ff5a61}
+.cap.lt em{color:#0b9fb8}
+.capl{display:block;font-size:40px;font-weight:700;line-height:1.25}
+.bar{position:absolute;left:70px;width:870px;padding:26px 30px;border-radius:24px;background:#0d1a20;color:#fff;font-weight:800;font-size:40px;text-align:center;box-shadow:0 0 0 4px #22d3ee inset}
+.cmt{position:absolute;padding:20px 28px;border-radius:30px;background:#fff;color:#111;font-size:34px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.15)}
+.ring{position:absolute;border-radius:50%;border:4px solid rgba(255,255,255,.95)}
+.touch{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 4px 18px rgba(0,0,0,.35)}
+.fade{position:absolute;inset:0;background:#000}
+.keb{display:inline-block;width:.32em;height:.9em;vertical-align:-.1em;margin:0 .12em;background:radial-gradient(circle at 50% 16%,currentColor .09em,transparent .1em),radial-gradient(circle at 50% 50%,currentColor .09em,transparent .1em),radial-gradient(circle at 50% 84%,currentColor .09em,transparent .1em)}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur id="mbg" stdDeviation="0 0"/></filter></svg>
+<div id="stage"><div id="mbw"><div id="wN" class="layer night"></div><div id="wD" class="layer day"></div><div id="spr" class="layer"></div></div><div id="hud"></div></div>
+<script type="module">
+import { clamp, lerp, seg, ss, eo, eio, back, hash, track } from '/core/lib.js';
+const Q = new URLSearchParams(location.search), NOCAP = Q.has('nocap');
+const W = 1080, H = 1920, DUR = 34.8;
+const wN = document.getElementById('wN'), wD = document.getElementById('wD'), spr = document.getElementById('spr'), hudEl = document.getElementById('hud');
+const mbw = document.getElementById('mbw'), mbg = document.getElementById('mbg');
+const RED = '#f0444c', CY = '#22d3ee';
+
+// ---------------- timeline (voice starts; beats hang on spoken words, out/voice/words.json) ----------------
+const VO = { v1: .30, v2: 3.95, v3: 6.75, v4: 9.70, v5: 14.75, v6: 20.10, v7: 22.55, v8: 30.30 };
+const T = {
+  b2: 3.95, bubble: 4.45, tapLink: 6.2, b3: 6.75, tapField: 7.35, num0: 7.6, num1: 8.85, tapGo: 9.3,
+  b4: 9.70, prompt: 10.55, code0: 11.8, code1: 13.4, link: 13.72, whip0: 13.72, whip1: 14.3,
+  b5: 14.75, photos: 17.3, fan: 18.2, b6: 20.0, land: 20.18, shield: 20.55, calm: 20.6, reveal0: 21.2, reveal1: 22.35,
+  b7: 22.55, tapDots: 23.0, tapLinked: 23.95, tapSet: 26.35, tapLinked2: 27.05, hot: 28.35, tapRow: 29.0, tapLogout: 29.45, stomp: 29.62,
+  b8: 30.30, cmt: 30.5, barIn: 30.4, loop: 34.4 };
+const CODE = '4KQ7ZP2M', NUM = '98XXX XX123';
+
+// ---------------- pixel sprites ----------------
+const mirror = rows => rows.map(r => r + [...r].reverse().join(''));
+const KAAVAL = mirror(['......kk', '.....kyy', '....kkcc', '...kcccc', '..kccccc', '..kkkkkk', '..kvvvvv', '..kvvvvv', '..kkkkkk', '...kcccc',
+  '.kkccccc', 'kccckddd', 'kccckdyy', 'kccckddd', '.kkkkccc', '....kccc', '....kcck', '....kkkk']);
+const KPAL = { k: '#06323b', c: CY, d: '#0e8ea6', y: '#f2c14e', v: '#0a2a33', w: '#ffffff' };
+const GHOST = mirror(['....ggg', '..ggggg', '.gggggg', '.gggggg', 'gggggg', 'ggggggg', 'ggggggg', 'ggggggg', 'ggggggg', 'gg.ggg.', 'g...gg.'].map(r => r.padEnd(7, 'g')));
+const SHIELD = ['.kkkkk.', 'kssssk.', 'ksyssk.', 'kssyysk', 'ksssssk', '.kssskk', '..kkk..'].map(r => r.padEnd(7, '.'));
+function pix(rows, pal, x, y, px, { op = 1, flip = false, sq = 0, extra = '' } = {}) {
+  const Wd = rows[0].length, Ht = rows.length; let s = '';
+  rows.forEach((row, r) => [...row].forEach((ch, c) => { if (pal[ch]) s += `<rect x="${flip ? Wd - 1 - c : c}" y="${r}" width="1.04" height="1.04" fill="${pal[ch]}"/>`; }));
+  const w = Wd * px * (1 + sq * .6), h = Ht * px * (1 - sq);
+  return `<svg class="px" viewBox="0 0 ${Wd} ${Ht}" width="${w}" height="${h}" style="left:${x - w / 2}px;top:${y - h}px;opacity:${op}" shape-rendering="crispEdges">${s}${extra}</svg>`;
+}
+// KAAVAL: x,y = midpoint under the feet. eyes: n l r u happy shut; arms down | up
+function kaaval({ x, y, px = 9, eyes = 'n', sq = 0, op = 1, shield = 0, arms = 'down', flip = false }) {
+  let rows = KAAVAL.slice();
+  if (arms === 'up') { rows = rows.map((r, i) => i >= 11 && i <= 13 ? '.' + r.slice(1, 15) + '.' : r); }
+  const E = { n: [5, 10, 6], l: [4, 9, 6], r: [6, 11, 6], u: [5, 10, 6], d: [5, 10, 7], happy: [5, 10, 7], shut: [5, 10, 7] }[eyes] || [5, 10, 6];
+  let ex = '';
+  for (const c of [E[0], E[1]]) { const cc = flip ? 15 - c : c;
+    if (eyes === 'happy' || eyes === 'shut') ex += `<rect x="${cc - .5}" y="${E[2]}" width="2.04" height="1.04" fill="#fff"/>`;
+    else ex += `<rect x="${cc}" y="${E[2]}" width="1.04" height="${eyes === 'u' ? 1.04 : 2.04}" fill="#fff"/>`; }
+  if (arms === 'up') ex += [[0, 9], [0, 10], [15, 9], [15, 10], [1, 8], [14, 8]].map(([c, r]) => `<rect x="${c}" y="${r}" width="1.04" height="1.04" fill="${CY}"/>`).join('');
+  let s = pix(rows, KPAL, x, y, px, { op, flip, sq, extra: ex });
+  if (shield > 0) { const sx = x + (flip ? -1 : 1) * 7.5 * px, sy = y - 3 * px, k = eo(shield);
+    s += pix(SHIELD, { k: '#06323b', s: '#e6fbff', y: CY }, sx, sy - k * 5 * px, px * (0.6 + .4 * k), { op }); }
+  return s;
+}
+const ghost = (x, y, px, op) => pix(GHOST, { g: '#e9f1f7' }, x, y, px, { op, extra: `<rect x="2" y="3" width="2.04" height="2.04" fill="${RED}"/><rect x="10" y="3" width="2.04" height="2.04" fill="${RED}"/>` });
+function dust(x, y, t, px = 7) {
+  if (t <= 0 || t >= 1) return ''; let s = '';
+  for (let i = 0; i < 6; i++) { const side = i % 2 ? 1 : -1, k = (i >> 1) + 1, e = 1 - (1 - t) ** 2, dx = side * (22 + k * 22) * e, dy = -(10 + k * 6) * Math.sin(Math.PI * t * .9), sz = px * (1 - t * .7);
+    s += `<div style="position:absolute;left:${x + dx - sz / 2}px;top:${y + dy - sz}px;width:${sz}px;height:${sz}px;background:#cfe9ee;opacity:${1 - t}"></div>`; }
+  return s;
+}
+function burst(x, y, k, col, n = 14) { let s = ''; for (let i = 0; i < n; i++) { const a = hash(i * 2.3) * 6.283, r = (20 + hash(i * 7.7) * 90) * eo(k), sz = 10 * (1 - k * .6);
+  s += `<div style="position:absolute;left:${x + Math.cos(a) * r}px;top:${y + Math.sin(a) * r * .8}px;width:${sz}px;height:${sz}px;background:${i % 3 ? col : '#f2c14e'};opacity:${1 - k}"></div>`; } return s; }
+
+// ---------------- UI pieces ----------------
+const CHATS = [['Anu', '#c2185b', 'Hey, check this, I found your photo!', '9:41', 1], ['Mom', '#8e5bd0', 'Did you eat?', '9:12', 2], ['Family Group', '#1e88e5', 'Dad: Good morning everyone', '8:55', 0],
+  ['Rahul', '#ef6c00', 'Match at 7?', 'Yesterday', 0], ['Office Team', '#00897b', 'Priya: Slides attached', 'Yesterday', 0], ['Priya', '#d81b60', 'Thank you!!', 'Yesterday', 0],
+  ['Arjun', '#5d4037', 'Ok bro', 'Mon', 0], ['Neha', '#3949ab', 'See you there', 'Mon', 0], ['College Gang', '#6d4c41', 'Vik: haha', 'Sun', 0], ['Dad', '#455a64', 'Call me when free', 'Sun', 0]];
+const sb = () => `<div class="sb"><span>9:41</span><span>●●● ▮</span></div>`;
+const av = (n, c, a = '') => `<div class="av" ${a} style="background:${c}">${n[0]}</div>`;
+function chatList(scroll = 0, anuNew = 1, hdr = true) {
+  return sb() + (hdr ? `<div class="hdr"><div class="ttl app">Chats</div><div class="icon">⌕</div><div class="icon" data-a="dots"><span class="keb"></span></div></div>` : '') +
+    `<div style="transform:translateY(${-scroll}px)">` + CHATS.map(([n, c, p, tm, u], i) => (i === 0 && !anuNew) ? '' :
+      `<div class="row" ${i === 0 ? 'data-a="anu"' : ''}>${av(n, c)}<div class="rt"><div class="rn">${n}<small>${tm}</small></div><div class="rp">${p}</div></div>${u ? `<div class="badge">${u}</div>` : ''}</div>`).join('') + '</div>';
+}
+function anuChat(t) {
+  const k = clamp((t - T.bubble) / .45), sc = k > 0 ? back(k, 1.6) : 0;
+  return sb() + `<div class="hdr"><div class="icon">‹</div>${av('Anu', '#c2185b', 'style="width:64px;height:64px;font-size:28px;background:#c2185b"')}<div class="ttl" style="font-size:34px">Anu<div style="font-size:20px;font-weight:500;opacity:.55">online</div></div></div>` +
+    `<div style="position:relative;height:1200px"><div class="bub in" style="top:60px;opacity:.9;max-width:60%">See you at the wedding 💐<div class="tm">Sat 8:02 pm</div></div>` +
+    `<div class="bub out" style="top:230px;max-width:50%">Yes!! 🙌<div class="tm">Sat 8:05 pm</div></div>` +
+    (k > 0 ? `<div class="bub in" data-a="msg" style="top:420px;transform:scale(${sc});transform-origin:0 0;opacity:${clamp(k * 3)}">Hey, check this, I found your photo! 😮<div class="lp" data-a="lp"><div class="lpimg">▢ PHOTO · 1</div><div class="lpt"><b>View photo</b>photo-share.click</div></div><div class="tm">9:41 am</div></div>` : '') + '</div>';
+}
+function numpad(dn) { const K = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '0', '⌫']; return `<div class="kb lt" style="grid-template-columns:repeat(3,1fr)">` + K.map(k => `<div class="k ${dn === k ? 'dn' : ''}" data-a="key-${k}">${k}</div>`).join('') + '</div>'; }
+function qwerty(dn) { const R = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']; return `<div class="kb" style="grid-template-columns:1fr">` +
+  R.map(r => `<div style="display:flex;gap:8px;justify-content:center">` + [...r].map(k => `<div class="k ${dn === k ? 'dn' : ''}" data-a="key-${k}" style="width:56px;height:78px;font-size:30px">${k}</div>`).join('') + '</div>').join('') + '</div>'; }
+function verifyPage(t) {
+  const n = Math.floor(clamp((t - T.num0) / (T.num1 - T.num0)) * NUM.replace(/ /g, '').length + .001), typed = NUM.replace(/ /g, '').slice(0, n);
+  const shown = typed.slice(0, 5) + (typed.length > 5 ? ' ' + typed.slice(5) : '');
+  const dn = t > T.num0 && t < T.num1 + .1 ? (typed.at(-1) === 'X' ? '0' : typed.at(-1)) : (t > T.tapGo - .05 && t < T.tapGo + .15 ? null : null);
+  return sb().replace('class="sb"', 'class="sb" style="color:#1d2428"') + `<div class="web"><div class="url">🔒 photo-share.click/verify</div><div class="card"><h2>Verify to view photo</h2><p>Anu shared a photo with you. Confirm your number to open it.</p>` +
+    `<div class="field ${t > T.tapField ? 'act' : ''}" data-a="field"><span class="cc">+91</span><span>${shown}${t > T.tapField && Math.floor(t * 2.5) % 2 === 0 ? '<span class="caret"></span>' : ''}</span></div>` +
+    `<div class="btn" data-a="go" style="${t > T.tapGo && t < T.tapGo + .2 ? 'filter:brightness(.85)' : ''}">Continue</div></div>${numpad(dn)}</div>`;
+}
+function codePrompt(t) {
+  const n = Math.floor(clamp((t - T.code0) / (T.code1 - T.code0)) * 8 + .001), red = t >= T.link;
+  const k = clamp((t - T.prompt) / .35);
+  const boxes = [...CODE].map((c, i) => `<div class="cb ${i === n ? 'f' : ''} ${red ? 'red' : ''}" data-a="cb${i}">${i < n ? c : ''}</div>` + (i === 3 ? '<span class="dash">–</span>' : '')).join('');
+  return chatList(0, 1, true) + `<div style="position:absolute;inset:0;background:rgba(0,0,0,${.6 * k})"></div>` +
+    `<div style="position:absolute;left:30px;right:30px;top:${380 - 30 * (1 - eo(k))}px;opacity:${k};background:#1a252c;border-radius:30px;padding:44px 30px 40px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5)">` +
+    `<div style="width:84px;height:84px;margin:0 auto 22px;border-radius:50%;background:#14583c;display:flex;align-items:center;justify-content:center;font-size:44px">🔗</div>` +
+    `<div style="font-size:38px;font-weight:700">Enter code to link<br>a new device</div><div style="font-size:24px;opacity:.6;margin-top:14px">Type the 8-character code shown</div><div class="codebox" data-a="codebox">${boxes}</div></div>` +
+    qwerty(t > T.code0 && t < T.code1 + .08 ? CODE[Math.max(0, n - 1)] : null);
+}
+function waWeb(t, lit = 1, red = 0) {
+  return `<div class="wa" style="opacity:${lit}"><div class="side"><div style="padding:12px 14px;font-weight:700;font-size:18px;color:#2fbf71">Chats</div>` +
+    CHATS.slice(0, 7).map(([n, c, p, tm]) => `<div class="row">${av(n, c)}<div class="rt"><div class="rn">${n}<small>${tm}</small></div><div class="rp">${p}</div></div></div>`).join('') +
+    `</div><div class="main"><div style="padding:14px 18px;background:#1a252c;font-weight:700;font-size:17px">Anu</div>` +
+    `<div class="bub in" style="top:70px;font-size:15px;padding:10px 12px;max-width:60%">See you at the wedding 💐</div><div class="bub out" style="top:130px;font-size:15px;padding:10px 12px">Yes!! 🙌</div>` +
+    `<div style="position:absolute;inset:0;box-shadow:0 0 0 3px rgba(240,68,76,${red}) inset"></div></div></div>`;
+}
+function laptop(x, y, w, t, lit, red, a = 'lap') {
+  const h = w * .62;
+  return `<div class="lap" style="left:${x}px;top:${y}px;width:${w}px;height:${h + 30}px"><div class="lapscr" data-a="${a}" style="left:0;top:0;width:${w}px;height:${h}px;box-shadow:0 0 ${120 * lit}px rgba(240,68,76,${.25 * red})">${waWeb(t, lit, red)}</div>` +
+    `<div class="lapbase" style="left:${-w * .06}px;top:${h - 2}px;width:${w * 1.12}px;height:30px"></div></div>`;
+}
+function linkedScreen(os, t, hot, gone, sheet) {
+  const goneK = clamp(gone), row = goneK >= 1 ? `<div class="dev" style="color:#55636b;font-size:26px;justify-content:center">No linked devices</div>` :
+    `<div class="dev ${hot ? 'hot' : ''}" data-a="row-${os}" style="transform:scale(${1 - goneK * .9});opacity:${1 - goneK}"><div class="ic" style="background:#fde3e4">💻</div><div class="rt"><div class="rn" style="font-size:28px">Chrome (Windows)</div><div class="rp" style="color:${RED};opacity:1;font-weight:600;font-size:23px">● Active now</div></div></div>`;
+  return sb() + `<div class="hdr"><div class="icon" style="color:#1c8c56">‹</div><div class="ttl" style="font-size:34px">Linked ${os === 'and' ? 'devices' : 'Devices'}</div></div>` +
+    `<div style="padding:30px 28px 10px;text-align:center"><div style="width:150px;height:110px;margin:0 auto 20px;border-radius:20px;background:#e6f4ec"></div><div style="border-radius:40px;padding:20px;background:#1c8c56;color:#fff;font-weight:700;font-size:26px">Link a device</div></div>` +
+    `<div style="padding:24px 34px 6px;font-size:22px;color:#55636b;font-weight:600">${os === 'and' ? 'Device status' : 'DEVICE STATUS'}</div>${row}` +
+    (sheet > 0 ? `<div style="position:absolute;inset:0;background:rgba(0,0,0,${.3 * clamp(sheet)})"></div><div class="sheet" style="transform:translateY(${(1 - eo(clamp(sheet))) * 100}%)"><div style="font-size:30px;font-weight:700;margin-bottom:10px">Chrome (Windows)</div><div style="font-size:22px;color:#55636b;margin-bottom:26px">Active now</div><div data-a="logout" style="border-radius:40px;padding:22px;text-align:center;font-weight:700;font-size:28px;color:${RED};border:2px solid #f3c4c6">Log out</div></div>` : '');
+}
+function androidPhone(t) {
+  let inner;
+  if (t < T.tapLinked + .25) {
+    const m = clamp((t - T.tapDots - .1) / .2);
+    inner = chatList(0, 0, true).replace('class="hdr"', 'class="hdr" style="background:#fff"') +
+      (m > 0 ? `<div class="menu" style="opacity:${m};transform:scale(${.9 + .1 * eo(m)});transform-origin:100% 0">` + ['New group', 'New broadcast', 'Linked devices', 'Starred', 'Settings'].map(s => `<div class="mi" ${s === 'Linked devices' ? 'data-a="mi-linked"' : ''} style="${s === 'Linked devices' && t > T.tapLinked - .05 ? 'background:#e8f5ee' : ''}">${s}</div>`).join('') + '</div>' : '');
+  } else inner = linkedScreen('and', t, t > T.hot, (t - T.stomp) / .25, 0);
+  return inner;
+}
+function iphone(t) {
+  let inner;
+  if (t < T.tapSet + .25) inner = chatList(0, 0, true) + tabbar(t > T.tapSet - .05 ? 'Settings' : 'Chats');
+  else if (t < T.tapLinked2 + .25) inner = sb() + `<div class="hdr"><div class="ttl" style="font-size:40px">Settings</div></div><div class="lst">` +
+    [['Avatar', '#ff9f0a'], ['Lists', '#30b0c7'], ['Broadcast messages', '#34c759'], ['Starred', '#ffcc00'], ['Linked Devices', '#1c8c56'], ['Account', '#007aff'], ['Privacy', '#5ac8fa'], ['Chats', '#34c759']]
+      .map(([n, c]) => `<div class="row" ${n === 'Linked Devices' ? 'data-a="set-linked"' : ''} style="${n === 'Linked Devices' && t > T.tapLinked2 - .05 ? 'background:#eef6f1' : ''}"><div style="width:56px;height:56px;border-radius:14px;background:${c}"></div><div class="rn" style="font-size:28px;font-weight:500">${n}</div></div>`).join('') + '</div>' + tabbar('Settings');
+  else inner = linkedScreen('ios', t, t > T.hot, (t - T.tapLogout - .12) / .25, t > T.tapRow + .1 && t < T.tapLogout + .35 ? (t - T.tapRow - .1) / .3 : 0);
+  return inner;
+}
+const tabbar = on => `<div class="tab">` + ['Updates', 'Calls', 'Communities', 'Chats', 'Settings'].map(n => `<div class="${n === on ? 'on' : ''}" ${n === 'Settings' ? 'data-a="tab-set"' : ''}><i></i>${n}</div>`).join('') + '</div>';
+const phone = (x, y, w, h, inner, cls = '', a = '') => `<div class="phone ${cls}" ${a} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="scr">${inner}</div></div>`;
+
+// ---------------- camera: [cx, cy, zoom] (world = frame px at zoom 1) ----------------
+const P1 = { x: 190, y: 470, w: 700, h: 1400 };
+const LAP = { x: 1700, y: 960, w: 700 };
+const CAM = track([
+  [0.0, [540, 1040, 1.0]], [3.9, [540, 985, 1.12]],                 // hook: slow push-in (the phone's top stays clear of the caption)
+  [3.95, [540, 1040, 1.0]], [5.0, [525, 1030, 1.02]], [6.7, [480, 965, 1.18]],   // to the new bubble
+  [6.75, [540, 1040, 1.0]], [9.6, [540, 1000, 1.06]],                // fake page: steady
+  [9.7, [540, 1040, 1.0]], [11.0, [540, 1010, 1.0]], [11.6, [540, 990, 1.35]], [13.7, [540, 990, 1.38]],   // snap zoom to the code
+  [T.whip1, [LAP.x + LAP.w / 2, LAP.y + 230, 1.2]], [14.74, [LAP.x + LAP.w / 2, LAP.y + 230, 1.26]]]);
+function cam(t) {
+  if (t < 3.95) return CAM(t); if (t < 6.75) return CAM(Math.max(t, 3.95)); if (t < 9.7) return CAM(Math.max(t, 6.75));
+  if (t < T.b5) return CAM(Math.max(t, 9.7));
+  if (t < T.b7) return [540, 960, lerp(1.0, 1.03, seg(t, T.b5, T.b7))];
+  if (t < T.b8) return [540, 960, 1.0];
+  if (t < T.loop) return [540, 960, lerp(1.1, 1.0, eio(seg(t, T.b8, 31.6)))];
+  return CAM(0);
+}
+const tf = ([cx, cy, z]) => `translate(540px,960px) scale(${z}) translate(${-cx}px,${-cy}px)`;
+
+// ---------------- scenes ----------------
+const room = (dark) => dark ? `<div style="position:absolute;left:-1400px;top:-800px;width:5000px;height:3600px;background:radial-gradient(ellipse at 540px 1100px,#16202a 0%,#0a0e13 45%,#05070a 80%)"></div>`
+  : `<div style="position:absolute;left:-1400px;top:-800px;width:5000px;height:3600px;background:radial-gradient(ellipse at 540px 900px,#f4fbfc 0%,#dff1f4 55%,#c9e7ec 100%)"></div>`;
+function sceneNight(t) {
+  if (t >= T.loop) t = 0;                                            // the loop frame: the opening again
+  let h = room(true);
+  if (t < T.b5) {
+    let inner;
+    if (t < T.b2) inner = chatList(lerp(0, 60, t / 3.95));
+    else if (t < T.b3) inner = anuChat(t);
+    else if (t < T.b4) inner = verifyPage(t);
+    else inner = codePrompt(t);
+    h += phone(P1.x, P1.y, P1.w, P1.h, inner, '', 'data-a="p1"');
+    if (t > 13) h += laptop(LAP.x, LAP.y, LAP.w, t, ss(seg(t, T.link + .25, T.link + .6)), ss(seg(t, T.link, T.link + .4)), 'lap');
+  } else {                                                           // split: the laptop above, your phone below
+    const red = ss(seg(t, 15.0, 16.0)) * (1 - ss(seg(t, T.calm, T.calm + .6)));
+    h += laptop(130, 470, 820, t, 1, red, 'lapS');
+    h += phone(300, 1060, 480, 830, chatList(0, 1, true), '', 'data-a="p1s"');
+    // the same chats on both: photos slide up to the laptop
+    for (let i = 0; i < 4; i++) { const k = seg(t, T.photos + i * .22, T.photos + i * .22 + .7); if (k <= 0 || k >= 1) continue; const e = eio(k);
+      h += `<div style="position:absolute;left:${lerp(380 + i * 70, 360 + i * 120, e)}px;top:${lerp(1240, 640, e)}px;width:110px;height:110px;border-radius:14px;background:linear-gradient(135deg,#4b6070,#2b3842);box-shadow:0 8px 20px rgba(0,0,0,.4);opacity:${1 - ss(seg(k, .85, 1))}"></div>`; }
+    // the trap message fans out to five contacts
+    const C5 = [['Mom', '#8e5bd0', 95, 420], ['Dad', '#455a64', 900, 420], ['Priya', '#d81b60', 95, 1010], ['Rahul', '#ef6c00', 900, 1010], ['Neha', '#3949ab', 500, 430]];
+    C5.forEach(([n, c, x, y], i) => { const k = seg(t, T.fan + i * .2, T.fan + i * .2 + .55), on = ss(seg(t, T.fan + i * .2 - .3, T.fan + i * .2)) * (1 - ss(seg(t, T.calm, T.calm + .5)));
+      if (on <= 0) return; const e = eo(k), sx = 540, sy = 740;
+      h += `<div class="av" style="position:absolute;left:${x - 42}px;top:${y - 42}px;background:${c};opacity:${on};box-shadow:0 0 0 ${k >= 1 ? 6 : 0}px ${RED}">${n[0]}</div>`;
+      if (k > 0 && k < 1) h += `<div class="bub in" style="position:absolute;left:${lerp(sx, x, e) - 90}px;top:${lerp(sy, y, e) - 30}px;font-size:18px;padding:8px 12px;max-width:none;white-space:nowrap;background:#1f2a31;color:#fff;box-shadow:0 0 0 2px ${RED}">I found your photo!</div>`; });
+  }
+  return h;
+}
+function sceneDay(t) {
+  let h = room(false);
+  if (t < T.b8) {
+    h += `<div class="lab" style="left:84px;top:548px">ANDROID</div><div class="lab" style="left:534px;top:548px">IPHONE</div>`;
+    h += phone(70, 600, 420, 900, androidPhone(t), 'day', 'data-a="pA"') + phone(520, 600, 420, 900, iphone(t), 'day', 'data-a="pI"');
+  } else {
+    const k = eo(seg(t, T.b8, T.b8 + .5));
+    h += `<div data-a="clean" style="position:absolute;left:170px;top:720px;width:740px;padding:34px 30px;border-radius:34px;background:#fff;box-shadow:0 30px 70px rgba(10,60,70,.18);color:#14191d">` +
+      `<div style="font-size:36px;font-weight:700;margin-bottom:18px">Linked devices</div><div style="display:flex;align-items:center;gap:18px;padding:22px;border-radius:20px;background:#e9f8fb;font-size:30px;font-weight:600;color:#0b6f80"><span style="font-size:36px">✓</span> No devices you don't know</div></div>`;
+    const c = clamp((t - T.cmt) / .4);
+    if (c > 0) h += `<div class="cmt" style="left:170px;top:${1030 + 20 * (1 - eo(c))}px;opacity:${c};transform:scale(${back(c, 1.4)});transform-origin:0 0">💬 Found one?</div>`;
+  }
+  return h;
+}
+
+// ---------------- mascot ----------------
+function kPose(t, A) {
+  if (t < T.b6 - .02 || t >= T.loop) return null;
+  const bob = (Math.sin(t * Math.PI * 2 * 96 / 60) > .6 ? .04 : 0);
+  if (t < T.b7) {                                                    // drops onto the laptop's top edge
+    const L = A('lapS', .5, 0); if (!L) return null;
+    const x = L.x + 230, y = L.y, k = seg(t, T.b6, T.land);
+    if (k < 1) return { x, y: lerp(y - 520, y, k * k), sq: -.15, eyes: 'd', shield: 0 };
+    const land = seg(t, T.land, T.land + .25), sq = land < 1 ? .25 * Math.sin(Math.PI * land) * (1 - land) : bob;
+    return { x, y, sq, eyes: t < T.shield ? 'n' : 'r', shield: seg(t, T.shield, T.shield + .3), dust: seg(t, T.land, T.land + .45) };
+  }
+  if (t < T.b8) {                                                    // on top of the Android phone, then the stomp on the device row
+    const P = A('pA', .8, 0); if (!P) return null;
+    const look = t < T.tapLinked ? 'r' : t < T.hot ? 'r' : 'd';
+    const jump0 = T.stomp - .45;
+    if (t < jump0) { const enter = seg(t, T.b7, T.b7 + .4); return { x: P.x, y: P.y, sq: enter < 1 ? .2 * Math.sin(Math.PI * enter) : bob, eyes: t > T.hot ? 'd' : look, shield: t < T.b7 + .5 ? 1 - seg(t, T.b7, T.b7 + .5) : 0 }; }
+    const R = A('row-and', .5, 0) || { x: P.x - 60, y: P.y + 520 };
+    const k = seg(t, jump0, T.stomp), x = lerp(P.x, R.x, k), y = lerp(P.y, R.y, k) - Math.sin(Math.PI * k) * 140;
+    if (k < 1) return { x, y, sq: k < .1 ? .2 : -.12, eyes: 'd' };
+    const land = seg(t, T.stomp, T.stomp + .3);
+    return { x: R.x, y: R.y, sq: .3 * Math.sin(Math.PI * land) * (1 - land), eyes: t > T.stomp + .3 ? 'happy' : 'shut', dust: land, arms: t > T.stomp + .4 ? 'up' : 'down' };
+  }
+  const Cn = A('clean', .78, 0); if (!Cn) return null;
+  const land = seg(t, T.b8 + .05, T.b8 + .35);
+  return { x: Cn.x, y: Cn.y, sq: land < 1 ? .25 * Math.sin(Math.PI * land) : bob, eyes: t > 32.0 ? 'happy' : 'l', arms: t > 31.2 ? 'up' : 'down' };
+}
+
+// ---------------- taps (the user; never a hand) ----------------
+const TAPS = [[T.tapLink, 'lp'], [T.tapField, 'field'], [T.tapGo, 'go'], [T.tapDots, 'dots'], [T.tapLinked, 'mi-linked'], [T.tapSet, 'tab-set'], [T.tapLinked2, 'set-linked'], [T.tapRow, 'row-ios'], [T.tapLogout, 'logout']];
+for (let i = 0; i < 10; i++) TAPS.push([T.num0 + (i + .5) * (T.num1 - T.num0) / 10, 'key-' + (('98' + '000' + '00' + '123')[i] === '0' ? '0' : ('9800000123')[i])]);
+for (let i = 0; i < 8; i++) TAPS.push([T.code0 + (i + .5) * (T.code1 - T.code0) / 8, 'key-' + CODE[i]]);
+TAPS.sort((a, b) => a[0] - b[0]);
+
+// ---------------- captions (the doc's on-screen lines) ----------------
+const CAPS = [[0.0, T.b2 - .05, 'Someone may be reading<br>your <em>WhatsApp</em>', 'c1'], [T.b2, T.b3 - .05, 'It starts with<br>a friend\'s message', 'c2'],
+  [T.b3, T.b4 - .05, '"Verify" with your number', 'c3'], [T.b4, T.b5 - .05, 'This code is the <em>key</em><br>to your account', 'c4'],
+  [T.b5, T.b6 - .1, 'No OTP. No password.<br>No SIM swap.', 'c5'], [19.95, T.b7 - .05, 'Check yours. <em>Now.</em>', 'c6']];
+function capText(t) {
+  if (t >= T.loop) return { id: 'c1', html: CAPS[0][2], op: 1, dark: true };                                  // the loop frame matches frame 0
+  for (const [a, b, s, id] of CAPS) if (t >= a && t < b) return { id, html: s, op: a === 0 ? 1 - ss(seg(t, b - .12, b)) : ss(seg(t, a, a + .18)) * (1 - ss(seg(t, b - .12, b))), dark: t < T.reveal1 };
+  if (t >= T.b7 && t < T.b8 - .05) {
+    const L = [['Android: <span class="keb"></span> &gt; Linked devices', T.b7 + .3], ['iPhone: Settings &gt; Linked Devices', 25.4], ['Don\'t know it? <em>Log out.</em>', 27.3]];
+    return { id: 'c7', lines: L.filter(([, a]) => t >= a).map(([s, a]) => ({ s, k: ss(seg(t, a, a + .25)) })), op: 1 - ss(seg(t, T.b8 - .17, T.b8 - .05)), dark: false };
+  }
+  if (t >= T.b8 && t < T.loop) return { id: 'c8', lines: [['Found one? Comment.', T.b8 + .1], ['Send this to family.', 31.9]].filter(([, a]) => t >= a).map(([s, a]) => ({ s, k: ss(seg(t, a, a + .25)) })), op: 1, dark: false };
+  return null;
+}
+
+// ---------------- render ----------------
+let TX = [];
+function render(t) {
+  TX = [];
+  const C = cam(t), [cx, cy, z] = C;
+  const day = t >= T.reveal0 && t < T.loop, night = t < T.reveal1 || t >= T.loop;
+  wN.style.display = night ? '' : 'none'; wD.style.display = day ? '' : 'none';
+  if (night) wN.innerHTML = sceneNight(t);
+  if (day) wD.innerHTML = sceneDay(t);
+  for (const el of [wN, wD, spr]) el.style.transform = tf(C);
+  const base = day && !night ? wD : night && !day ? wN : wN;
+  const A = (key, fx = .5, fy = 0) => { const el = (day ? wD : wN).querySelector(`[data-a="${key}"]`) || wN.querySelector(`[data-a="${key}"]`); if (!el) return null;
+    const r = el.getBoundingClientRect(); return { x: (r.left + r.width * fx - 540) / z + cx, y: (r.top + r.height * fy - 960) / z + cy, w: r.width / z, h: r.height / z }; };
+  // the night → day switch: a circle opens from KAAVAL's shield over the whole film
+  let kp = null;
+  if (night && day) {
+    const KA = A('lapS', .5, 0) || { x: 540, y: 470 }; const kx = KA.x + 230, ky = KA.y - 110;
+    const r = 2300 * eio(seg(t, T.reveal0, T.reveal1));
+    wD.style.clipPath = `circle(${r}px at ${kx}px ${ky}px)`; wD.style.zIndex = 2; wN.style.zIndex = 1;
+  } else { wD.style.clipPath = ''; }
+  // motion blur on the whip only
+  const P0 = cam(t - 1 / 30), vx = (C[0] - P0[0]) * z * 30;
+  const bx = t > T.whip0 && t < T.whip1 + .05 ? Math.min(40, Math.abs(vx) / 260) : 0;
+  mbg.setAttribute('stdDeviation', `${bx.toFixed(2)} 0`); mbw.style.filter = bx > .6 ? 'url(#mb)' : '';
+  // sprites (world layer)
+  let s = '';
+  // the ghost in the screen's reflection (opening + loop frame)
+  const gt = t >= T.loop ? 0 : t;
+  if (gt < T.b2 + .2) { const P = A('p1', .5, 0); if (P) { const op = (.16 + .14 * ss(seg(gt, .2, 1.6))) * (1 - ss(seg(gt, T.b2 - .1, T.b2 + .2))), dy = gt / 3.95 * 60;
+    s += `<div style="position:absolute;left:${P.x - 250}px;top:${P.y + 120}px;width:500px;height:600px;mix-blend-mode:screen;filter:blur(1.5px)">${ghost(250, 520 - dy, 24, op)}</div>`; } }
+  // the red link: phone → laptop
+  if (t > T.link - .02 && t < T.b5) { const a = A('codebox', .5, .5), b = A('lap', .5, .5); if (a && b) { const k = eo(seg(t, T.link, T.link + .35)), x2 = lerp(a.x, b.x, k), y2 = lerp(a.y, b.y, k);
+    s += `<svg style="position:absolute;left:0;top:0;overflow:visible" width="1" height="1"><line x1="${a.x}" y1="${a.y}" x2="${x2}" y2="${y2}" stroke="${RED}" stroke-width="10" stroke-linecap="round" opacity=".35" filter="blur(6px)"/><line x1="${a.x}" y1="${a.y}" x2="${x2}" y2="${y2}" stroke="#ff6b71" stroke-width="4" stroke-linecap="round"/></svg>`; } }
+  kp = kPose(t, A);
+  if (kp) { s += kaaval({ ...kp, px: t < T.b7 ? 13 : 11 }); if (kp.dust > 0 && kp.dust < 1) s += dust(kp.x, kp.y, kp.dust); }
+  if (t > T.stomp && t < T.stomp + .6) { const R = A('pA', .5, .5); const k = seg(t, T.stomp, T.stomp + .6); if (kp) s += burst(kp.x, kp.y - 20, k, RED); }
+  if (t > T.tapLogout + .1 && t < T.tapLogout + .7) { const k = seg(t, T.tapLogout + .1, T.tapLogout + .7), I = A('pI', .5, .62); if (I) s += burst(I.x, I.y, k, RED, 12); }
+  // taps
+  for (const [tt, key] of TAPS) { const k = (t - tt) / .45; if (k < -.35 || k > 1) continue; const p = A(key, .5, .5); if (!p) continue;
+    const dwn = k > -.12 && k < .18, sz = 58 / z;
+    if (k < .25) s += `<div class="touch" style="left:${p.x - sz / 2}px;top:${p.y - sz / 2}px;width:${sz}px;height:${sz}px;opacity:${ss(seg(k, -.35, -.15)) * (1 - ss(seg(k, .12, .25)))};transform:scale(${dwn ? .85 : 1})"></div>`;
+    if (k > 0) s += `<div class="ring" style="left:${p.x - (30 + 50 * k) / z}px;top:${p.y - (30 + 50 * k) / z}px;width:${(60 + 100 * k) / z}px;height:${(60 + 100 * k) / z}px;opacity:${(1 - k) * .8};border-width:${3 / z}px"></div>`; }
+  spr.innerHTML = s;
+  // HUD (screen space): captions in the upper-middle safe band, the bar, the loop cut
+  let h = ''; const c = NOCAP ? null : capText(t);
+  if (c) { const cls = c.dark ? 'dk' : 'lt';
+    if (c.html) { h += `<div class="cap ${cls}" style="top:190px;opacity:${c.op}">${c.html}</div>`; TX.push({ id: c.id, text: c.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), x0: 120, y0: 190, x1: 890, y1: 330 }); }
+    else if (c.lines.length) { h += `<div class="cap ${cls}" style="top:180px;opacity:${c.op};padding:22px 30px">` + c.lines.map(l => `<span class="capl" style="opacity:${l.k}">${l.s}</span>`).join('') + '</div>';
+      c.lines.forEach((l, i) => { if (l.k > .5) TX.push({ id: c.id + '-' + i, text: l.s.replace(/<span class="keb"><\/span>/g, '⋮').replace(/<[^>]+>/g, '').replace(/&gt;/g, '>'), x0: 120, y0: 230 + i * 50, x1: 890, y1: 280 + i * 50 }); }); } }
+  if (t > T.barIn && t < T.loop && !NOCAP) { const k = eo(seg(t, T.barIn, T.barIn + .4));
+    h += `<div class="bar" style="top:${1240 + 80 * (1 - k)}px;opacity:${k}">Never type a WhatsApp code<br>for anyone</div>`; if (k > .9) TX.push({ id: 'bar', text: 'Never type a WhatsApp code for anyone', x0: 70, y0: 1240, x1: 940, y1: 1360 }); }
+  hudEl.innerHTML = h;
+}
+window.DUR = DUR;
+window.render = render;
+window.TEXTS = t => { render(t); return TX.map(o => ({ ...o })); };
+window.EV = [
+  { t: 0, type: 'night' }, { t: 1.94, type: 'heart' }, { t: T.bubble, type: 'ping' }, ...TAPS.map(([t, k]) => ({ t, type: k.startsWith('key-') ? 'key' : 'tap' })),
+  { t: T.prompt, type: 'popup' }, { t: T.link, type: 'link' }, { t: T.whip0, type: 'whip' }, { t: T.b5, type: 'split' }, ...[0, 1, 2, 3].map(i => ({ t: T.photos + i * .22, type: 'photo' })),
+  ...[0, 1, 2, 3, 4].map(i => ({ t: T.fan + i * .2, type: 'send', i })), { t: T.b6, type: 'drop' }, { t: T.land, type: 'land' }, { t: T.shield, type: 'shield' },
+  { t: T.reveal0, type: 'day' }, { t: T.b7, type: 'band' }, { t: T.tapDots + .1, type: 'menu' }, { t: T.hot, type: 'alert' }, { t: T.stomp - .45, type: 'jump' },
+  { t: T.stomp, type: 'stomp' }, { t: T.tapLogout + .1, type: 'pop' }, { t: T.b8 + .05, type: 'land' }, { t: T.cmt, type: 'comment' }, { t: T.barIn, type: 'bar' },
+  { t: T.loop, type: 'loop' }].sort((a, b) => a.t - b.t);
+await document.fonts.load('600 30px Inter');
+// ?model=1: KAAVAL's model sheet (poses on one pixel grid) and the ghost
+if (Q.has('model')) {
+  window.render = () => {
+    const P = [['idle', { eyes: 'n' }], ['looks', { eyes: 'r' }], ['shield up', { eyes: 'r', shield: 1 }], ['landing', { eyes: 'd', sq: .25 }], ['cheer', { eyes: 'happy', arms: 'up' }], ['stomp', { eyes: 'shut', sq: .3 }]];
+    let s = `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#f4fbfc,#cfe9ee)"></div><div style="position:absolute;left:0;right:0;top:120px;text-align:center;font-weight:800;font-size:64px;color:#0d1a20;letter-spacing:4px">KAAVAL</div><div style="position:absolute;left:0;right:0;top:205px;text-align:center;font-size:30px;color:#0f5f6e">the page's guard · teal-cyan #22D3EE = safe</div>`;
+    P.forEach(([n, o], i) => { const x = 240 + (i % 3) * 300, y = 640 + Math.floor(i / 3) * 520; s += kaaval({ x, y, px: 13, ...o }) + `<div style="position:absolute;left:${x - 140}px;width:280px;top:${y + 26}px;text-align:center;font-size:28px;font-weight:600;color:#0d1a20">${n}</div>`; });
+    s += `<div style="position:absolute;left:90px;right:90px;top:1460px;height:380px;border-radius:30px;background:#0c1317"></div>` + ghost(330, 1780, 20, .9) + `<div style="position:absolute;left:520px;top:1560px;font-size:34px;font-weight:700;color:#e9f1f7">the ghost<br><span style="font-size:26px;font-weight:500;color:#ff8a8f">red = danger</span></div>`;
+    wN.innerHTML = s; wN.style.transform = ''; wD.style.display = 'none'; spr.innerHTML = ''; hudEl.innerHTML = '';
+  };
+}
+render(+(Q.get('t') || 0));
+window.READY = true;
+</script>
+</body></html>

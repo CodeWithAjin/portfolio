@@ -1,0 +1,53 @@
+[
+ {
+  "id": "v1",
+  "text": "Someone could be reading your WhatsApp right now... and you'd never know.",
+  "voice": "af_heart",
+  "speed": 0.97
+ },
+ {
+  "id": "v2",
+  "text": "It starts with a friend: Hey, I found your photo!",
+  "voice": "af_heart",
+  "speed": 1.0
+ },
+ {
+  "id": "v3",
+  "text": "The link asks for your number, to verify first.",
+  "voice": "af_heart",
+  "speed": 1.0
+ },
+ {
+  "id": "v4",
+  "text": "Then WhatsApp asks for a code. Type it, and the scammer's computer is now linked to you.",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "asr": "Then WhatsApp asks for code. Type it, and the scammers computer is now linked to you."
+ },
+ {
+  "id": "v5",
+  "text": "No O.T.P., no password. They read your chats, and send the same trap to your friends.",
+  "voice": "af_heart",
+  "speed": 1.03,
+  "asr": "No OTP, no password. They read your chats and send the same trap to your friends."
+ },
+ {
+  "id": "v6",
+  "text": "Check yours now. It takes ten seconds.",
+  "voice": "af_heart",
+  "speed": 1.05
+ },
+ {
+  "id": "v7",
+  "text": "Android: three dots, then Linked devices. On iPhone: Settings, then Linked devices. Don't know one? Log it out.",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "asr": "Android three dots than linked devices. On iPhone, settings than linked devices. Don't know one, log it out."
+ },
+ {
+  "id": "v8",
+  "text": "Found one? Comment below, and send this to someone who'd never check.",
+  "voice": "af_heart",
+  "speed": 1.0
+ }
+]
