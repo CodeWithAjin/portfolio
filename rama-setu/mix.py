@@ -5,7 +5,9 @@ Voice compressed, music ~10 dB (RMS) under it, carved at 300 Hz-4 kHz and ducked
 
 usage (library root): LIB=<library> .venv/bin/python <project>/mix.py      writes out/mix-full.wav
 """
-import json, os, sys
+import json, os, sys, time
+_T0 = time.time()
+def log(m): print(f'[{time.time() - _T0:6.1f}s] {m}', flush=True)
 import numpy as np, soundfile as sf, soxr
 LIB = os.environ['LIB']
 sys.path.insert(0, LIB)
@@ -101,8 +103,8 @@ for b, ch in [(20, 'Bb'), (21, 'F'), (22, 'Dm')]:
     ev.append((t0, 'contrabass', c[0], 3.0, .34, 0, .28))
 lt = T('last'); ev += [(lt, 'vibraphone_bowed', 'D5', FULL - lt, .3, -.2, .2), (lt, 'vibraphone_bowed', 'A5', FULL - lt, .26, .2, .16),
                        (lt, 'cellos', 'D2', FULL - lt, .3, 0, .22), (lt, 'glockenspiel', 'A6', 2.4, .3, .3, .28)]
-S.seed(5)
-sc = S.render(ev, dur=FULL + 1, master=False)[:N]
+log(f'score: {len(ev)} notes'); S.seed(5)
+sc = S.render(ev, dur=FULL + 1, master=False)[:N]; log('score rendered')
 f0 = 36.71                                                        # low D sine pedal with 2nd and 3rd harmonics
 drone = np.sin(2 * np.pi * f0 * tt) + .45 * np.sin(4 * np.pi * f0 * tt) + .22 * np.sin(6 * np.pi * f0 * tt)
 drone *= env_lin([(0, 0), (.6, .02), (8.8, .026), (9.0, .045), (15, .03), (27, .03), (27.2, .036), (30, .04), (44.5, .04), (49.4, .03), (55.4, .03), (55.5, .0), (56.2, 0), (56.3, .04), (FULL, .02)])
@@ -113,7 +115,7 @@ sc += st(sw * swell * .045)
 sc *= env_lin([(0, 1), (27.0, 1), (27.05, .35), (29.6, .35), (30.0, 1), (55.45, 1), (55.5, .0), (56.2, 0), (56.25, 1), (FULL, 1)])[:, None]
 sc = np.stack([hp(sc[:, c], 32, 2) for c in range(2)], 1)
 sc = S.room(sc, size=.6, mix=.24)
-music += sc
+music += sc; log('room done')
 
 # ---------------- foley tied to the picture ----------------
 for e in EV:
@@ -143,6 +145,7 @@ for e in EV:
         add(mix, sh * .018, t, 1, -.1)
     elif k == 'hardcut': add(mix, lp(whoosh(.5, 1.0), 3000) * .08, t - .02, 1, 0)
 
+log('foley done')
 # carve the voice band out of the music, then duck it under every line
 mid = np.stack([bp(music[:, c], 300, 4000, 2) for c in range(2)], 1)
 music = music - mid * (1 - 10 ** (-4 / 20))
@@ -155,7 +158,7 @@ for c in CUES:
     if sr != SR: x = soxr.resample(x, sr, SR)
     i = int(c['t0'] * SR); j = min(N, i + len(x)); voice[i:j] += x[:j - i]; active[i:j] = 1
 voice = hp(voice, 80, 2)
-voice = compress(voice, thr=.18, ratio=3.0)
+voice = compress(voice, thr=.18, ratio=3.0); log('voice compressed')
 duck = np.convolve(active, np.ones(int(.25 * SR)) / int(.25 * SR), 'same')
 duck = 1 - .45 * np.clip(duck * 1.4, 0, 1)
 music = music * duck[:, None]
@@ -167,6 +170,7 @@ mix += music + np.stack([voice, voice], 1)
 out = mix[:int(FULL * SR)].copy()
 nf = int(1.2 * SR); out[-nf:] *= np.linspace(1, 0, nf)[:, None] ** 1.5
 out = np.stack([compress(out[:, 0], thr=.35, ratio=2.0), compress(out[:, 1], thr=.35, ratio=2.0)], 1)
+log('master compressed')
 out = np.stack([limit(out[:, 0]), limit(out[:, 1])], 1)
 os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
 sf.write(os.path.join(HERE, 'out', 'mix-full.wav'), out.astype(np.float32), SR)
