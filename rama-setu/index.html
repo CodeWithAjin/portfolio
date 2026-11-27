@@ -273,11 +273,11 @@ const STY = {
   islandW: { size: 15, w: 600, sp: 3, col: C.light, a: .9 } };
 // [lon, lat, text, style, from, to, minDist, maxDist]
 const LABELS = [
-  [78.95, 9.55, 'INDIA', 'land', 9.6, 15.0], [80.25, 8.82, 'SRI LANKA', 'landL', 9.8, 15.0],
-  [79.66, 9.48, 'PALK STRAIT', 'sea', 9.9, 15.0], [79.35, 8.98, 'GULF OF MANNAR', 'sea', 10.0, 15.0],
-  [79.25, 9.31, 'RAMESWARAM IS.', 'island', 10.4, 15.0], [79.86, 9.02, 'MANNAR IS.', 'island', 10.5, 15.0],
+  [78.95, 9.55, 'INDIA', 'land', 9.6, 15.6], [80.25, 8.82, 'SRI LANKA', 'landL', 9.8, 15.6],
+  [79.66, 9.48, 'PALK STRAIT', 'sea', 9.9, 15.6], [79.35, 8.98, 'GULF OF MANNAR', 'sea', 10.0, 15.6],
+  [79.25, 9.31, 'RAMESWARAM IS.', 'island', 10.4, 15.6], [79.86, 9.02, 'MANNAR IS.', 'island', 10.5, 15.6],
   [78.75, 9.95, 'INDIA', 'land', 29.4, 47.0], [80.55, 8.3, 'SRI LANKA', 'landL', 29.4, 47.0],
-  [79.75, 9.95, 'PALK STRAIT', 'sea', 29.4, 30.6], [79.0, 8.5, 'GULF OF MANNAR', 'sea', 29.4, 30.6],
+  [79.75, 9.95, 'PALK STRAIT', 'sea', 28.8, 32.0], [79.0, 8.5, 'GULF OF MANNAR', 'sea', 28.8, 32.0],
   [79.75, 9.95, 'PALK STRAIT', 'sea', 44.6, 49.3], [79.0, 8.5, 'GULF OF MANNAR', 'sea', 44.6, 49.3],
   [79.45, 9.13, 'DHANUSHKODI', 'islandW', 49.8, 54.0], [79.665, 9.062, 'TALAIMANNAR', 'island', 49.8, 53.6]];
 const BOTTOM_SAFE = 200;
@@ -289,6 +289,7 @@ function mapLabels(t) {
     const m = Math.min(x0 - 40, Wd - 40 - x1, y - 40, (x0 < 1100 ? Ht - BOTTOM_SAFE : Ht - 70) - y);
     a *= ss(seg(m, 0, 50)); if (a <= .01) continue;
     txt(s, x, y, { ...st, a: a * st.a, id: 'L' + s + a0 });
+    if (kind === 'island' || kind === 'islandW') { const o = TX[TX.length - 1]; if (o && o.id === 'L' + s + a0) o.pass = true; }   // place names the camera sweeps past
   }
 }
 
@@ -325,27 +326,27 @@ function opening(t) {
 
 // S2: the measured line, island to island (ESA: 48 km)
 function ruler(t) {
-  const mk = seg(t, 12.0, 12.8), out = 1 - ss(seg(t, 14.6, 15.2)); if (mk <= 0 || out <= 0) return;
+  const mk = seg(t, 11.0, 11.8), out = 1 - ss(seg(t, 15.9, 16.4)); if (mk <= 0 || out <= 0) return;
   const A = scr(flat(...LINE_LL[0], .1)), Bp = scr(flat(...LINE_LL.at(-1), .1));
   // offset the ruler to the north side of the line, so it never sits on the glow
   const ux = Bp[0] - A[0], uy = Bp[1] - A[1], ul = Math.hypot(ux, uy) || 1, nx = uy / ul * -46, ny = -ux / ul * -46;
   const ax = A[0] + nx, ay = A[1] + ny, bx = Bp[0] + nx, by = Bp[1] + ny, e = eio(mk);
   const mx = (ax + bx) / 2, my = (ay + by) / 2;
   line([[mx + (ax - mx) * e, my + (ay - my) * e], [mx + (bx - mx) * e, my + (by - my) * e]], 'rgba(246,238,224,.95)', 1.5, out);
-  const tk = ss(seg(t, 12.7, 13.0)) * out, tx = -ny / 46 * 8, ty = nx / 46 * 8;
+  const tk = ss(seg(t, 11.7, 12.0)) * out, tx = -ny / 46 * 8, ty = nx / 46 * 8;
   for (const [x, y] of [[ax, ay], [bx, by]]) line([[x - ny / 46 * 9, y + nx / 46 * 9], [x + ny / 46 * 9, y - nx / 46 * 9]], 'rgba(246,238,224,.95)', 1.5, tk);
   line([[ax, ay], [A[0], A[1]]], 'rgba(246,238,224,.5)', 1, tk, [3, 4]); line([[bx, by], [Bp[0], Bp[1]]], 'rgba(246,238,224,.5)', 1, tk, [3, 4]);
-  const la = ss(seg(t, 12.8, 13.3)) * out, ang = Math.atan2(by - ay, bx - ax);
+  const la = ss(seg(t, 11.8, 12.2)) * out, ang = Math.atan2(by - ay, bx - ax);
   g.save(); g.translate(mx + nx * .9, my + ny * .9); g.rotate(ang);
   txt('48 KM', 0, -14, { size: 40, w: 600, sp: 3, col: C.light, a: la, id: 'r48', nobox: true });
-  txt('RAMESWARAM ISLAND TO MANNAR ISLAND · ESA', 0, 18, { size: 15, w: 500, sp: 3, col: C.amberSoft, a: la, id: 'r48s', nobox: true });
+  txt('ISLAND TO ISLAND · ESA', 0, 18, { size: 15, w: 500, sp: 3, col: C.amberSoft, a: la, id: 'r48s', nobox: true });
   g.restore();
-  if (la > .5) TX.push({ id: 'r48', text: '48 KM RAMESWARAM ISLAND TO MANNAR ISLAND · ESA', x0: mx - 180, y0: my - 40, x1: mx + 180, y1: my + 40 });
+  if (la > .5) TX.push({ id: 'r48', text: '48 KM ISLAND TO ISLAND · ESA', x0: mx - 180, y0: my - 40, x1: mx + 180, y1: my + 40 });
 }
 
 // S3: the tradition, attributed, over the sea beside the line
 function tradition(t) {
-  const a = ss(seg(t, 23.5, 24.1)) * (1 - ss(seg(t, 26.6, 27.2))); if (a <= 0) return;
+  const a = ss(seg(t, 23.5, 24.1)) * (1 - ss(seg(t, 27.6, 28.2))); if (a <= 0) return;
   const P = along(linePts, lineS, S_TIP + (S_TAL - S_TIP) * .66).p, [x, y] = scr(P.clone().setY(.04));
   const lx = Math.min(Wd - 560, x + 40), ly = Math.max(180, y - 300);
   line([[x, y - 6], [x + (lx - x) * eo(seg(t, 23.5, 24.0)), y - 6 + (ly + 56 - y + 6) * eo(seg(t, 23.5, 24.0))]], 'rgba(255,214,150,.7)', 1.1, a);
@@ -355,7 +356,7 @@ function tradition(t) {
 
 // S4: the sea-level gauge (schematic), right edge
 function gauge(t) {
-  const a = ss(seg(t, 29.4, 30.0)) * (1 - ss(seg(t, 46.0, 46.8))); if (a <= 0) return;
+  const a = ss(seg(t, 27.6, 28.2)) * (1 - ss(seg(t, 47.9, 48.4))); if (a <= 0) return;
   const X = 1700, Y0 = 250, Y1 = 690, v = SEA_M;               // 0 m at the top, −120 m at the bottom
   const yv = lerp(Y0, Y1, -v / 120);
   line([[X, Y0], [X, Y1]], 'rgba(246,238,224,.6)', 1.4, a);
@@ -365,9 +366,9 @@ function gauge(t) {
   txt('SEA LEVEL', X - 4, Y0 - 58, { size: 16, w: 600, sp: 4, align: 'center', col: C.amberSoft, a, id: 'g-t' });
   txt('METRES · SCHEMATIC', X - 4, Y0 - 34, { size: 12, w: 500, sp: 2.5, align: 'center', col: C.dim, a, id: 'g-t2', nobox: true });
   const val = Math.round(-SEA_M), vs = val ? `−${val} M` : '0 M';
-  const sub = t < 30.0 ? 'TODAY' : t < 39.0 ? (val >= 119 ? 'LAST ICE AGE' : '') : (val <= 1 ? 'BY ~7,000 YEARS AGO' : '');
-  txt(vs, X + 26, yv - 2, { size: 40, w: 600, sp: 2, align: 'left', col: '#ffd08a', a, id: 'g-v', nobox: val > 1 && val < 119 });
-  const sa = a * (t < 30 ? 1 : t < 39 ? ss(seg(t, 35.4, 36.0)) : ss(seg(t, 44.4, 45.0)));
+  const sub = t < 30.4 ? 'TODAY' : t < 39.0 ? (val >= 119 ? 'LAST ICE AGE' : '') : (val <= 1 ? 'BY ~7,000 YEARS AGO' : '');
+  txt(vs, X + 26, yv - 2, { size: 40, w: 600, sp: 2, align: 'left', col: '#ffd08a', a, id: 'g-v', nobox: (t > 30.0 && t < 35.5) || (t > 39.0 && t < 44.5) });
+  const sa = a * (t < 30.4 ? 1 : t < 39 ? ss(seg(t, 35.4, 36.0)) : ss(seg(t, 44.4, 45.0)));
   if (sub) txt(sub, X + 28, yv + 32, { size: 15, w: 500, sp: 3, align: 'left', col: C.light, a: sa, id: 'g-s' + sub });
   // a word on the exposed ground, while it is dry
   const da = ss(seg(t, 35.2, 35.9)) * (1 - ss(seg(t, 39.6, 40.4)));
@@ -376,7 +377,7 @@ function gauge(t) {
 
 // S5: the channels (ISRO 2024) and the 1480 breach (temple records)
 function channels(t) {
-  const a = ss(seg(t, 50.0, 50.6)) * (1 - ss(seg(t, 53.8, 54.4))); if (a <= 0) return;
+  const a = ss(seg(t, 50.0, 50.6)) * (1 - ss(seg(t, 54.4, 55.0))); if (a <= 0) return;
   GAPS.forEach(([lo, la], i) => {
     const k = seg(t, 50.0 + i * .18, 50.5 + i * .18); if (k <= 0) return;
     const [x, y, z] = scr(flat(lo, la, .01)); if (z > 1) return;
@@ -385,12 +386,12 @@ function channels(t) {
     line([[x, y - 8], [x, y - 54]], 'rgba(217,230,238,.7)', 1, a * k, [3, 3]);
   });
   const P = flat(...GAPS[2], .01), [x, y] = scr(P);
-  const la = a * ss(seg(t, 50.8, 51.3));
+  const la = a * ss(seg(t, 50.5, 51.0));
   txt('2–3 M', x, y - 92, { size: 40, w: 600, sp: 2, col: C.light, a: la, id: 'ch-v' });
-  txt('NARROW CHANNELS BETWEEN THE SHOALS · ISRO, 2024', x, y - 124, { size: 15, w: 500, sp: 3, col: C.ice, a: la, id: 'ch-s' });
-  const ya = a * ss(seg(t, 51.6, 52.2));
+  txt('CHANNELS · ISRO 2024', x, y - 124, { size: 15, w: 500, sp: 3, col: C.ice, a: la, id: 'ch-s' });
+  const ya = a * ss(seg(t, 50.6, 51.1));
   txt('1480', 140, 196, { size: 84, w: 600, sp: 2, align: 'left', col: '#ffd08a', a: ya, id: 'y1480' });
-  txt('STORMS BREAK THE LAST CROSSING · TEMPLE RECORDS', 144, 252, { size: 17, w: 500, sp: 3.5, align: 'left', col: C.light, a: ya, id: 'y1480s' });
+  txt('STORMS · TEMPLE RECORDS', 144, 252, { size: 17, w: 500, sp: 3.5, align: 'left', col: C.light, a: ya, id: 'y1480s' });
 }
 
 // S6: the last quantity, held over the place
@@ -448,9 +449,9 @@ window.TEXTS = t => { window.render(t); return TX.map(o => ({ ...o })); };
 // cue events for the mixer (TREATMENT.md, cue map)
 const EVF = [
   { t: 0.0, type: 'air' }, { t: 0.4, type: 'point' }, { t: 3.6, type: 'pin' }, { t: 6.2, type: 'crane' }, { t: 9.0, type: 'ignite' },
-  { t: 12.0, type: 'ruler' }, { t: 12.8, type: 'tick' }, { t: 14.6, type: 'whoosh' }, { t: 15.0, type: 'low' }, { t: 23.5, type: 'harp' },
+  { t: 11.0, type: 'ruler' }, { t: 11.75, type: 'tick' }, { t: 14.6, type: 'whoosh' }, { t: 15.0, type: 'low' }, { t: 23.5, type: 'harp' },
   { t: 27.0, type: 'silence' }, { t: 30.0, type: 'drain' }, { t: 35.5, type: 'dry' }, { t: 36.0, type: 'horn' }, { t: 39.0, type: 'return' },
-  { t: 45.0, type: 'reglow' }, { t: CUT_T, type: 'hardcut' }, ...GAPS.map((_, i) => ({ t: 50.0 + i * .18, type: 'tick', i })), { t: 51.6, type: 'year' },
+  { t: 45.0, type: 'reglow' }, { t: CUT_T, type: 'hardcut' }, ...GAPS.map((_, i) => ({ t: 50.0 + i * .18, type: 'tick', i })), { t: 50.6, type: 'year' },
   { t: 54.0, type: 'glide' }, { t: 55.5, type: 'silence2' }, { t: 56.25, type: 'final' }, { t: 63.0, type: 'point' }, { t: 66.0, type: 'last' }];
 window.EV = EVF.map(e => ({ ...e, t: e.t - T0 })).filter(e => e.t >= 0 && e.t <= T1 - T0);
 window.render(0);

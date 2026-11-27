@@ -38,12 +38,12 @@ mix = np.zeros((N, 2)); music = np.zeros((N, 2))
 # ---------------- ambience ----------------
 # thin high air that thickens as the camera comes down; the sea under every low shot; dry wind on the drained strait
 air = bp(rng.standard_normal(N), 900, 7000, 2) * env_lin([(0, 0), (.4, .012), (6, .012), (9, .02), (14.6, .02), (16, .008), (27, .006), (30, .016), (46, .016), (49.4, .016), (49.5, .006), (FULL, .006)])
-sea = lp(bp(rng.standard_normal(N), 110, 900, 1), 650) * env_lin([(0, 0), (.5, .03), (6.2, .03), (9, .008), (15, .01), (16.6, .045), (26.8, .045), (28.5, .01), (30, 0), (44.5, 0), (46, .008), (49.5, .02), (54, .03), (57.6, .045), (FULL - 1, .04), (FULL, 0)])
+sea = lp(bp(rng.standard_normal(N), 110, 900, 1), 650) * env_lin([(0, 0), (.5, .03), (6.2, .03), (9, .008), (15, .01), (16.6, .045), (26.8, .035), (28.5, .006), (30, 0), (44.5, 0), (46, .008), (49.5, .02), (54, .03), (57.6, .03), (FULL - 1, .026), (FULL, 0)])
 swell_m = (.5 + .5 * np.sin(2 * np.pi * tt / 5.3)) ** 2
 sea = sea * (.6 + .4 * swell_m)
 wind = bp(rng.standard_normal(N), 180, 2400, 2) * env_lin([(0, 0), (34.0, 0), (35.6, .03), (38.6, .03), (40.5, 0), (FULL, 0)])
 wind *= .7 + .3 * np.sin(2 * np.pi * tt / 3.7) ** 2
-hush = lp(rng.standard_normal(N), 240, 2) * env_lin([(0, 0), (27.0, 0), (28.0, .045), (30.0, .045), (31.5, 0), (FULL, 0)])     # the hush before the turn
+hush = lp(rng.standard_normal(N), 240, 2) * env_lin([(0, 0), (27.0, 0), (27.8, .03), (28.4, .012), (30.0, .012), (31.5, 0), (FULL, 0)])     # the hush before the turn
 for x in (air, sea, wind, hush): mix += st(x)
 
 # ---------------- score (D minor, 80 bpm) ----------------
@@ -163,6 +163,7 @@ from scipy.ndimage import uniform_filter1d
 duck = uniform_filter1d(active, int(.25 * SR), mode='constant')
 duck = 1 - .45 * np.clip(duck * 1.4, 0, 1)
 music = music * duck[:, None]
+mix = mix * (1 - .4 * np.clip(uniform_filter1d(active, int(.3 * SR), mode='constant') * 1.4, 0, 1))[:, None]   # ambience and foley step back ~4.5 dB under every line
 vr = np.sqrt((voice[active > 0] ** 2).mean()); voice *= .16 / vr
 mr = np.sqrt((music[active > 0] ** 2).mean()); music *= (.16 * 10 ** (-10 / 20)) / mr
 fx_r = np.sqrt((mix[active > 0] ** 2).mean()); mix *= min(1.0, (.16 * 10 ** (-12 / 20)) / max(fx_r, 1e-9))
