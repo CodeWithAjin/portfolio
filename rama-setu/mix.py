@@ -159,7 +159,8 @@ for c in CUES:
     i = int(c['t0'] * SR); j = min(N, i + len(x)); voice[i:j] += x[:j - i]; active[i:j] = 1
 voice = hp(voice, 80, 2)
 voice = compress(voice, thr=.18, ratio=3.0); log('voice compressed')
-duck = np.convolve(active, np.ones(int(.25 * SR)) / int(.25 * SR), 'same')
+from scipy.ndimage import uniform_filter1d
+duck = uniform_filter1d(active, int(.25 * SR), mode='constant')
 duck = 1 - .45 * np.clip(duck * 1.4, 0, 1)
 music = music * duck[:, None]
 vr = np.sqrt((voice[active > 0] ** 2).mean()); voice *= .16 / vr
