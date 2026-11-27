@@ -112,7 +112,7 @@ function terrainMat(map, water, shadow, clipRect) {
           diffuseColor.rgb = mix(diffuseColor.rgb, lowered, drop * step(vH, 0.));
           wetK = mix(today, wet * step(vH, 0.), drop);
         }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(.97, .8, wetK);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(.97, .9, wetK);')
       .replace('#include <lights_fragment_begin>', LIGHT_CHUNK);
   };
   return m;
@@ -234,7 +234,7 @@ function setCamera(t) {
   const { d, cam, tgt } = mapCam(t);
   camera.position.copy(cam);
   camera.near = Math.max(.05, d * .02); camera.far = d * 8 + 600; camera.lookAt(tgt); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-  scene.fog.near = d * (d < 30 ? 1.1 : 1.6); scene.fog.far = d < 30 ? d * 3.2 + 40 : d * 5 + 120;
+  scene.fog.near = d * (d < 30 ? 1.5 : 1.6); scene.fog.far = d < 30 ? d * 4.5 + 70 : d * 5 + 120;
   SKY.position.copy(cam); SKY.scale.setScalar(camera.far * .9); SKY.updateMatrixWorld();
   return d;
 }
@@ -432,7 +432,7 @@ function frame(t) {
   post.dof.focus = dist; const low = dist < 25 ? 1 : 0;
   post.dof.aper = dist * (t >= CUT_T && t < 54 ? 2.5 : low ? 5 : 4.5);
   post.bloom.strength = .55;
-  VU.fade.value = ss(seg(t, 0, .6)) * (1 - ss(seg(t, FULL - .8, FULL)));
+  VU.fade.value = ss(seg(t, 0, .35)) * (1 - ss(seg(t, FULL - .8, FULL)));
   g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, Wd, Ht);
   post.composer.render();
   g.save(); g.globalAlpha = 1;
