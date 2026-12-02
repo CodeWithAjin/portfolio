@@ -1,0 +1,13 @@
+{
+  "name": "insta-ticket-bot",
+  "version": "1.0.0",
+  "description": "Instagram comment-to-ticket bot: comment LINK on a reel, follow the page, get a ticket ID by DM.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT"
+}
